@@ -16,11 +16,13 @@ export async function Hero() {
           {t("badge")}
         </p>
 
-        <p className="mt-8 text-lg text-muted">
-          {profile.name}, {t("role")}
-        </p>
-        <h1 className="display mt-3 text-[clamp(2.6rem,7vw,5.2rem)] text-fg">
-          {t("headline")}
+        <h1 className="mt-8">
+          <span className="block text-lg text-muted">
+            {profile.name}, {t("role")}
+          </span>
+          <span className="display mt-3 block text-[clamp(2.6rem,7vw,5.2rem)] text-fg">
+            {t("headline")}
+          </span>
         </h1>
 
         <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-muted">

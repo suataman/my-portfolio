@@ -22,6 +22,7 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 | `src/lib/github.ts` | `getRepoStars()` (GitHub API, 1h revalidate, `{}` on failure), `repoUrl()` |
 | `src/lib/theme.ts` | Pre-paint theme script, `toggleTheme`, `applyStoredTheme` |
 | `src/i18n/{routing,request,navigation}.ts` | next-intl setup |
+| `src/app/{icon.png,favicon.ico,apple-icon.png}` | File-based icons (512² transparent, 16/32/48 ico, 180² on `#f3f6f4`), all from the cartoon avatar. No `icons` in metadata — keep it that way |
 | `src/app/robots.ts`, `src/app/sitemap.ts` | SEO: robots.txt + sitemap (home + featured projects × locales, hreflang). Proxy matcher skips dotted paths |
 | `src/proxy.ts` | Middleware (Next 16 name — **not** `middleware.ts`) |
 | `messages/{en,tr}.json` | UI strings (namespaces: meta, nav, hero, about, …) |
@@ -55,7 +56,8 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 ## SEO
 - Layout metadata: canonical `/<locale>`, hreflang en/tr/x-default, OG + twitter card, keywords incl. "Suataman" (no Ş).
 - Project pages set their own canonical/hreflang/OG (child `alternates` replaces layout's, not merged).
-- Home page renders JSON-LD `@graph` (Person + WebSite, `sameAs` = `profile.links`) via native `<script type="application/ld+json">`.
+- Hero H1 contains name + role line + headline (spans; looks unchanged) so the name is in H1.
+- Home page renders JSON-LD `@graph` (Person with `alternateName: ["Umut Suataman"]`, locale-aware `jobTitle`, + WebSite, `sameAs` = `profile.links`) via native `<script type="application/ld+json">`.
 - Search Console: domain property `sc-domain:umutsuataman.dev` verified (TXT `google-site-verification=…` at Cloudflare — keep it). Sitemap submitted 2026-11-26; indexing requested for `/en` and `/tr`. One sitemap covers both locales.
 - Site linked from GitHub profile + LinkedIn Website field; launch post shared on LinkedIn (2026-11-26).
 
@@ -71,7 +73,7 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - Only `uav-detection-tracking` has an image; other 3 featured projects have none.
 - No Turkish CV (both PDFs English).
 
-_Last session: 2026-11-26 — SEO (robots, sitemap, canonical/hreflang, JSON-LD), Search Console verified + sitemap submitted, LinkedIn launch post; settled CLAUDE.md-in-repo and Co-Authored-By decisions._
+_Last session: 2026-12-11 — square favicons (icon/favicon.ico/apple-icon), name in H1, JSON-LD alternateName array + TR jobTitle._
 
 ## Session rule
 When structure, conventions or the open items above change, **update this file in the same task** so the next session can start without scanning.

@@ -24,10 +24,13 @@ export default async function HomePage({
         "@type": "Person",
         "@id": `${siteUrl}/#person`,
         name: profile.name,
-        alternateName: "Umut Suataman",
+        alternateName: ["Umut Suataman"],
         url: siteUrl,
         image: `${siteUrl}/images/profile.png`,
-        jobTitle: "Machine Learning & Computer Vision Engineer",
+        jobTitle:
+          locale === "tr"
+            ? "ML ve Görüntü İşleme Mühendisi"
+            : "Machine Learning & Computer Vision Engineer",
         description: t("description"),
         email: `mailto:${profile.email}`,
         sameAs: Object.values(profile.links),
