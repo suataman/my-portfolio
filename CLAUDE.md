@@ -73,7 +73,7 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - Only `uav-detection-tracking` has an image; other 3 featured projects have none.
 - No Turkish CV (both PDFs English).
 
-_Last session: 2026-12-11 — square favicons (icon/favicon.ico/apple-icon), name in H1, JSON-LD alternateName array + TR jobTitle._
+_Last session: 2026-12-11 — square favicons (icon/favicon.ico/apple-icon), name in H1, JSON-LD alternateName array + TR jobTitle; pushed, live verified, re-indexing requested for /en + /tr. If git push fails with auth error: `gh auth login` + `gh auth setup-git` (done 2026-12-11)._
 
 ## Session rule
 When structure, conventions or the open items above change, **update this file in the same task** so the next session can start without scanning.
