@@ -12,15 +12,15 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 ## Map
 | Path | Purpose |
 |---|---|
-| `src/app/[locale]/layout.tsx` | Root `<html>`, fonts, theme script, Providers, Navbar/Footer, metadata (no `app/layout.tsx` outside `[locale]`) |
-| `src/app/[locale]/page.tsx` | Home: Hero → About → Projects → Skills → Web → Experience → Contact |
+| `src/app/[locale]/layout.tsx` | Root `<html>`, fonts, theme script, page background (`.backdrop`), `NextIntlClientProvider`, Navbar/Footer, metadata (no `app/layout.tsx` outside `[locale]`) |
+| `src/app/[locale]/page.tsx` | Home: Hero → About → Projects → Skills → Web → Experience → Contact, then `<TextMotion />` (home only) |
 | `src/app/[locale]/projects/[slug]/page.tsx` | Project detail, static from `featuredProjects`, `dynamicParams = false` |
 | `src/app/[locale]/[...rest]/page.tsx`, `not-found.tsx` | Catch-all → localized 404 |
 | `src/components/sections/*` | One component per home section + shared `Section` wrapper |
 | `src/components/*` | Navbar, Footer, CopyEmail, Pipeline (`flow` / `flow-compact` / `cascade`), Viewfinder (hero layers, parallax, 3D loading), icons |
 | `src/components/motion/*` | `ProjectStage` (pinned project scene + 3D models canvas), `BentoGrid` (tile tilt + cursor light), `TextMotion` (plays every `[data-reveal]`), `LockOn` (detection box on `[data-lock]` text) |
 | `src/components/three/*` | `SceneCanvas` (shared R3F root), `GlassScene` + `glass-shader` (hero slab, renders on demand), `ProjectModels` (one canvas for all projects; slug → model map), `models/*` (procedural models), `palette` (CSS tokens → 3D colors, follows the theme) |
-| `src/lib/gsap.ts`, `src/lib/can-run-3d.ts` | GSAP plugin registration + media queries; device gate checked before Three.js downloads |
+| `src/lib/gsap.ts`, `src/lib/can-run-3d.ts` | GSAP plugin registration + media queries; `canRun3D()` device gate and `afterFirstPaint()` loading trigger for Three.js |
 | `src/components/{SkillGlyph,StackScene}.tsx` | Skill tile drawings; CSS 3D stack in the Web section |
 | `src/lib/rich.tsx` | `t.rich` formatter: `<b>` in messages marks key terms (hero.intro, about.bio, web.text) |
 | `src/lib/stage.ts` | Shared clock of the project scene: GSAP writes `stage.time`, models read it via `phaseOf`; `HOLD`/`MOVE` timing |
@@ -44,6 +44,7 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - Pages call `setRequestLocale(locale)`; layout uses `generateStaticParams` + `hasLocale`.
 
 ## How to
+- **Change motion speed**: project scroll length = `.stage-track` (150svh per project) in `globals.css`; rest vs. move = `HOLD` in `lib/stage.ts`; model smoothing = `scrub` in `ProjectStage.tsx`; text = durations in `TextMotion.tsx` and `show()` in `ProjectStage.tsx`; hero headline = `.hero-word` in `globals.css`; box reading speed = `read()` in `LockOn.tsx`.
 - **Add a project**: append to `featuredProjects` (also creates a detail page) or `otherProjects` in `src/content/data.ts`. Required: `slug, title, summary, context, tags, overview, highlights, pipeline`. Optional: `repo, image{src,alt,width,height}, metrics, links, note`. Images → `public/images/projects/`. Optional 3D model: component in `three/models/`, add its slug to `MODELS` in `ProjectModels.tsx`; without one, desktop shows the caption with an empty model area.
 - **Add a certificate**: image → `public/certificates/`, append to `certificates` in `data.ts` (newest first). Fields: `id, title{en,tr}, issuer`, optional `date, image{src,width,height}, url` (verification link). Rendered as a list in `sections/Experience.tsx`; heading pluralizes automatically.
 - **New section**: component in `src/components/sections/`, wrap in `Section`, add to `[locale]/page.tsx`, strings in both message files.
@@ -60,7 +61,6 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - In a project panel, never transform the text column or an ancestor of `[data-title]`: its `::after` link covers the whole panel.
 - Three.js loads on the first cursor movement or scroll after page load (or after 4 s), desktop only (`afterFirstPaint`, `canRun3D`): hero first, project models 0.9 s later. CSS `.glass-plate` and the flat project visuals are the fallback.
 - `models:` Tailwind variant = the project scene while its 3D models are on screen. Models are procedural (no assets) and illustrative; never present them as results.
-- Scroll distance per project: `.stage-track` height in `globals.css` (150svh).
 - No ScrollSmoother (conflicts with native scroll and the sticky header), no framer-motion. Simple scroll effects use CSS `animation-timeline`.
 - `THREE.Clock` deprecation warning in the console comes from R3F itself; harmless.
 
@@ -80,7 +80,12 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - Site linked from GitHub profile + LinkedIn Website field; launch post shared on LinkedIn (2026-11-26).
 
 ## Workflow notes
-- `git push origin main` from Claude is blocked by the auto-mode classifier → commit locally, then ask the user to run `! git push origin main`.
+- The user runs every `git push` (main and branches): commit locally, then give them the exact `! git push origin <branch>` line. `git push origin main` from Claude is blocked by the auto-mode classifier.
+- If a push fails with an auth error: `gh auth login` + `gh auth setup-git`.
+- Branch previews are behind the Vercel login: they open only in a browser signed in to the user's Vercel. For someone else: Vercel → deployment → Share → "Anyone with the link" (Hobby plan: one such link per account).
+- Check a deployment with `gh api repos/suataman/my-portfolio/commits/<sha>/status`.
+- Dev server shows old styles after big CSS changes? Stop it and delete `.next/dev`.
+- No test scripts in the repo. Before a visual change ships, check on `npm run build` + `next start`: EN/TR, both themes, 1536×643 (the user's window), a phone width, reduced motion, no-JS, keyboard Tab through the projects, and that no text stays faded at any scroll stop. Use headless Chrome for screenshots; the Playwright MCP window gives shifted ones.
 - Dev server check: if you start `npm run dev` yourself, kill the whole node tree afterwards (TaskStop alone left an orphan on :3000 once).
 - User writes Turkish; reply in Turkish.
 - Claude in Chrome works with the user's Search Console + LinkedIn sessions. Public posts: draft → user approves text → user (or Claude, on explicit yes) clicks publish. In LinkedIn composer don't press Escape (opens "save draft?" dialog).
@@ -88,11 +93,17 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 ## Status / open items
 - `CLAUDE.md` stays in the repo (user decided 2026-11-26); commit its updates normally.
 - `Co-Authored-By: Claude` trailer stays on commits, past and future (user decided 2026-11-26). No history rewrite.
-- Obsidian motion redesign is on branch `redesign/obsidian-motion` (2026-12-27), waiting for the user's preview approval before merging to `main`. Spec: `docs/superpowers/specs/2026-12-27-obsidian-motion-design.md`.
-- Only `uav-detection-tracking` has an image; other 3 featured projects show their pipeline/metrics.
+- **Redesign is NOT live.** It is on branch `redesign/obsidian-motion`; `main` and umutsuataman.dev still have the old design (and an older version of this file). Work on the branch.
+  - Done, pushed and checked on the Vercel preview (2026-12-27): 3D project models, new palette and background, slower transitions, text animations, new hero/skills/web sections. Spec and history: `docs/superpowers/specs/2026-12-27-obsidian-motion-design.md`.
+  - **Next step: ask the user whether to merge into `main`.** They have not said yes. On yes: merge locally, the user pushes, then verify the live site in both languages.
+  - Preview: https://my-portfolio-git-redesign-obsidian-motion-suatamans-projects.vercel.app/tr
+  - Not tested: Safari, Firefox, a real phone.
+  - Known: a one-time hitch of about 0.1 s while the 3D loads. Local Lighthouse (median of 3): mobile 86, desktop 99, accessibility 100; mobile LCP 4050 ms, same as the old design (4088).
+- Keep the user's wording: never delete or rewrite existing texts, project descriptions or links, and never add invented data. The 3D models are illustrations.
+- Only `uav-detection-tracking` has an image; the other 3 featured projects show their pipeline/metrics wherever the 3D models don't run.
 - No Turkish CV (both PDFs English).
 
-_Last session: 2026-12-11 — square favicons (icon/favicon.ico/apple-icon), name in H1, JSON-LD alternateName array + TR jobTitle; pushed, live verified, re-indexing requested for /en + /tr. If git push fails with auth error: `gh auth login` + `gh auth setup-git` (done 2026-12-11)._
+_Last session: 2026-12-27 — small fixes shipped to `main` (d79e354: project page twitter cards, Medium link, hardcoded values); three redesign rounds on the branch. GSAP and Three.js skills are installed in the user's `~/.claude/skills` (`gsap-*`, `threejs-*`)._
 
 ## Session rule
 When structure, conventions or the open items above change, **update this file in the same task** so the next session can start without scanning.
