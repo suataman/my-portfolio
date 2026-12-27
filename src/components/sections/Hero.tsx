@@ -9,27 +9,27 @@ export async function Hero() {
   const focus = t("focus").split(" · ");
 
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-20 sm:px-8 md:grid-cols-[1.15fr_1fr] md:pt-20 md:pb-28">
+    <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-20 sm:px-8 md:grid-cols-[1.15fr_1fr] md:pt-20 md:pb-28 short:pt-10 short:pb-16">
       <div>
         <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-fg">
           <span className="pulse-dot size-2 rounded-full bg-accent" aria-hidden="true" />
           {t("badge")}
         </p>
 
-        <h1 className="mt-8">
+        <h1 className="mt-8 short:mt-5">
           <span className="block text-lg text-muted">
             {profile.name}, {t("role")}
           </span>
-          <span className="display mt-3 block text-[clamp(2.6rem,7vw,5.2rem)] text-fg">
+          <span className="display mt-3 block text-balance text-[clamp(2.6rem,min(7vw,10.5vh),5.2rem)] max-md:text-[clamp(2.6rem,7vw,5.2rem)] text-fg">
             {t("headline")}
           </span>
         </h1>
 
-        <p className="mt-6 max-w-[34rem] text-lg leading-relaxed text-muted">
+        <p className="mt-6 max-w-[34rem] short:mt-4 text-lg leading-relaxed text-muted">
           {t("intro")}
         </p>
 
-        <ul className="mt-6 flex flex-wrap gap-2">
+        <ul className="mt-6 flex short:mt-4 flex-wrap gap-2">
           {focus.map((f) => (
             <li
               key={f}
@@ -40,7 +40,7 @@ export async function Hero() {
           ))}
         </ul>
 
-        <div className="mt-9 flex flex-wrap items-center gap-3">
+        <div className="mt-9 flex short:mt-6 flex-wrap items-center gap-3">
           <a
             href={profile.cv.ml}
             download

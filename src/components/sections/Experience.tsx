@@ -10,7 +10,9 @@ export async function Experience() {
   return (
     <Section id="experience" title={t("title")}>
       <div className="grid gap-14 lg:grid-cols-[1.6fr_1fr]">
-        <ol className="relative border-l border-line">
+        <div className="relative">
+          <span aria-hidden="true" className="timeline-fill absolute inset-y-0 left-0 w-px bg-accent" />
+          <ol className="border-l border-line">
           {experience.map((e) => (
             <li key={e.org} className="relative pb-10 pl-7 last:pb-0">
               <span
@@ -36,7 +38,8 @@ export async function Experience() {
               </ul>
             </li>
           ))}
-        </ol>
+          </ol>
+        </div>
 
         <div className="space-y-10">
           <div>

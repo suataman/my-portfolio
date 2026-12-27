@@ -6,7 +6,7 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 
 ## Stack
 - Next.js 16.4.6 (App Router, `src/`), React 19.3, TypeScript strict, alias `@/*` → `src/*`
-- next-intl 4 · Tailwind v4 (CSS-first, **no tailwind.config**) · framer-motion · lucide-react
+- next-intl 4 · Tailwind v4 (CSS-first, **no tailwind.config**) · GSAP (ScrollTrigger, SplitText) · Three.js + React Three Fiber · lucide-react
 - No test framework. Commands: `npm run dev` · `npm run build` · `npm run lint`
 
 ## Map
@@ -17,7 +17,10 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 | `src/app/[locale]/projects/[slug]/page.tsx` | Project detail, static from `featuredProjects`, `dynamicParams = false` |
 | `src/app/[locale]/[...rest]/page.tsx`, `not-found.tsx` | Catch-all → localized 404 |
 | `src/components/sections/*` | One component per home section + shared `Section` wrapper |
-| `src/components/*` | Navbar, Footer, CopyEmail, Pipeline, Viewfinder, icons, Providers (MotionConfig `reducedMotion="user"`) |
+| `src/components/*` | Navbar, Footer, CopyEmail, Pipeline (`flow` / `flow-compact` / `cascade`), Viewfinder (hero layers, parallax, 3D loading), icons |
+| `src/components/motion/*` | `ProjectStage` (pinned project scene), `BentoGrid` (staggered reveal + tile tilt), `KineticHeading` (SplitText h2) |
+| `src/components/three/*` | `GlassScene` (R3F slab, renders on demand), `glass-shader` (GLSL) |
+| `src/lib/gsap.ts`, `src/lib/can-run-3d.ts` | GSAP plugin registration + media queries; device gate checked before Three.js downloads |
 | `src/content/data.ts` | **All portfolio content**: `profile`, `featuredProjects`, `otherProjects`, `experience`, `skillGroups`, `education`, `certificates` |
 | `src/lib/github.ts` | `getRepoStars()` (GitHub API, 1h revalidate, `{}` on failure), `repoUrl()` |
 | `src/lib/theme.ts` | Pre-paint theme script, `toggleTheme`, `applyStoredTheme` |
@@ -42,9 +45,17 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - **New section**: component in `src/components/sections/`, wrap in `Section`, add to `[locale]/page.tsx`, strings in both message files.
 
 ## Styling
-- "Phosphor" green HUD theme. Colors = CSS vars in `src/app/globals.css` (`:root` light, `.dark`), mapped in `@theme inline` to tokens `bg, surface, line, fg, muted, accent, accent-ink, hud`. Use tokens, not raw colors.
+- Dark obsidian glass with one accent, phosphor green (light theme: frosted). Material classes: `.glass`, `.glass-plate`. Colors = CSS vars in `src/app/globals.css` (`:root` light, `.dark`), mapped in `@theme inline` to tokens `bg, surface, line, fg, muted, accent, accent-ink, hud`. Use tokens, not raw colors.
 - Dark mode: `.dark` class on `<html>`, default dark, persisted in `localStorage.theme`. `@custom-variant dark`.
 - Fonts: Archivo (`--font-sans`), JetBrains Mono (`--font-mono`) via `next/font`.
+
+## Motion rules
+- Import GSAP only from `@/lib/gsap`. Animate `transform`/`opacity` only, inside `gsap.matchMedia` so reduced motion gets the static page.
+- Project scene: pinning is CSS `position: sticky` (`.stage-track`/`.stage-pin`), GSAP only scrubs. The Tailwind `stage:` variant and `STAGE_QUERY` must hold the same conditions. Mobile, short windows, reduced motion and no-JS get plain cards.
+- In a project panel, never transform the text column or an ancestor of `[data-title]`: its `::after` link covers the whole panel.
+- Three.js loads on the first cursor movement after page load (or after 4 s), desktop only; CSS `.glass-plate` is the fallback.
+- No ScrollSmoother (conflicts with native scroll and the sticky header), no framer-motion. Simple scroll effects use CSS `animation-timeline`.
+- `THREE.Clock` deprecation warning in the console comes from R3F itself; harmless.
 
 ## Deployment
 - Live at **https://umutsuataman.dev** (Vercel project `my-portfolio`, Hobby). Every push to `main` auto-deploys.
@@ -70,7 +81,8 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 ## Status / open items
 - `CLAUDE.md` stays in the repo (user decided 2026-11-26); commit its updates normally.
 - `Co-Authored-By: Claude` trailer stays on commits, past and future (user decided 2026-11-26). No history rewrite.
-- Only `uav-detection-tracking` has an image; other 3 featured projects have none.
+- Obsidian motion redesign is on branch `redesign/obsidian-motion` (2026-12-27), waiting for the user's preview approval before merging to `main`. Spec: `docs/superpowers/specs/2026-12-27-obsidian-motion-design.md`.
+- Only `uav-detection-tracking` has an image; other 3 featured projects show their pipeline/metrics.
 - No Turkish CV (both PDFs English).
 
 _Last session: 2026-12-11 — square favicons (icon/favicon.ico/apple-icon), name in H1, JSON-LD alternateName array + TR jobTitle; pushed, live verified, re-indexing requested for /en + /tr. If git push fails with auth error: `gh auth login` + `gh auth setup-git` (done 2026-12-11)._

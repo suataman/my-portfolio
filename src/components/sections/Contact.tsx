@@ -3,6 +3,7 @@ import { Mail } from "lucide-react";
 import { profile } from "@/content/data";
 import { CopyEmail } from "../CopyEmail";
 import { SocialLinks } from "../Footer";
+import { KineticHeading } from "../motion/KineticHeading";
 
 export async function Contact() {
   const t = await getTranslations("contact");
@@ -11,9 +12,9 @@ export async function Contact() {
   return (
     <section id="contact" className="border-t border-line">
       <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8 md:py-32">
-        <h2 className="display max-w-[16ch] text-[clamp(2.2rem,6vw,4.4rem)] text-fg">
+        <KineticHeading className="display max-w-[16ch] text-[clamp(2.2rem,7vw,5.6rem)] text-fg">
           {t("title")}
-        </h2>
+        </KineticHeading>
         <p className="mt-6 max-w-[56ch] text-lg leading-relaxed text-muted">{t("text")}</p>
 
         <a

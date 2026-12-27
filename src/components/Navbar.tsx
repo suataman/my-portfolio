@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Menu, Moon, Sun, X } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
 import { Link, usePathname } from "@/i18n/navigation";
 import { applyStoredTheme, toggleTheme } from "@/lib/theme";
 
@@ -82,32 +81,26 @@ export function Navbar() {
         </div>
       </nav>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            id="mobile-menu"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-            className="overflow-hidden border-t border-line md:hidden"
-          >
-            <div className="flex flex-col px-5 py-3">
-              {sections.map((s) => (
-                <Link
-                  key={s}
-                  href={`/#${s}`}
-                  onClick={() => setOpen(false)}
-                  className="py-2.5 text-lg text-fg"
-                >
-                  {t(s)}
-                </Link>
-              ))}
-              <div className="mt-2 border-t border-line pt-3">{langLink}</div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <div className="scroll-progress absolute inset-x-0 -bottom-px h-0.5 bg-accent" aria-hidden="true" />
+
+      {open && (
+        <div
+          id="mobile-menu"
+          className="menu-in absolute inset-x-0 top-full flex flex-col border-y border-line bg-bg px-5 py-3 md:hidden"
+        >
+          {sections.map((s) => (
+            <Link
+              key={s}
+              href={`/#${s}`}
+              onClick={() => setOpen(false)}
+              className="py-2.5 text-lg text-fg"
+            >
+              {t(s)}
+            </Link>
+          ))}
+          <div className="mt-2 border-t border-line pt-3">{langLink}</div>
+        </div>
+      )}
     </header>
   );
 }

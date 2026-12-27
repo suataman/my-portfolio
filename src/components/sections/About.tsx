@@ -21,7 +21,7 @@ export async function About() {
     <Section id="about" title={t("title")}>
       <div className="grid gap-4 md:grid-cols-6 md:grid-rows-[auto_auto]">
         {/* portrait */}
-        <div className="relative overflow-hidden rounded-3xl border border-line bg-surface md:col-span-2 md:row-span-2">
+        <div className="relative overflow-hidden glass rounded-3xl md:col-span-2 md:row-span-2">
           <Image
             src="/images/profile.png"
             alt={profile.name}
@@ -33,12 +33,12 @@ export async function About() {
         </div>
 
         {/* bio */}
-        <div className="rounded-3xl border border-line bg-surface p-7 md:col-span-4">
+        <div className="glass rounded-3xl p-7 md:col-span-4">
           <p className="text-lg leading-relaxed text-fg max-w-[62ch]">{t("bio")}</p>
         </div>
 
         {/* numbers */}
-        <div className="rounded-3xl border border-line bg-surface p-7 md:col-span-2">
+        <div className="glass rounded-3xl p-7 md:col-span-2">
           <h3 className="text-sm text-muted">{t("statsTitle")}</h3>
           <dl className="mt-4 space-y-3">
             {stats.map((s) => (
@@ -52,7 +52,7 @@ export async function About() {
         </div>
 
         {/* now + location + web */}
-        <div className="flex flex-col justify-between gap-6 rounded-3xl border border-line bg-surface p-7 md:col-span-2">
+        <div className="flex flex-col justify-between gap-6 glass rounded-3xl p-7 md:col-span-2">
           <div>
             <h3 className="text-sm text-muted">{t("nowTitle")}</h3>
             <p className="mt-2 text-fg">{t("now")}</p>
