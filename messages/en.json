@@ -15,6 +15,7 @@
   },
   "hero": {
     "badge": "Open to jobs, internships & freelance",
+    "avatarAlt": "Illustrated portrait of Umut at a laptop",
     "role": "Computer Engineer",
     "headline": "I teach machines to see.",
     "focus": "Data Science · Machine Learning · Deep Learning · Computer Vision",

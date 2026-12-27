@@ -65,7 +65,7 @@ export async function Hero() {
         </div>
       </div>
 
-      <Viewfinder label="engineer" status="tracking: locked" />
+      <Viewfinder label="engineer" status="tracking: locked" alt={t("avatarAlt")} />
     </section>
   );
 }

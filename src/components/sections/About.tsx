@@ -1,16 +1,19 @@
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { MapPin } from "lucide-react";
-import { featuredProjects, pick, profile } from "@/content/data";
+import { experience, featuredProjects, pick, profile } from "@/content/data";
 import { Section } from "./Section";
 
 export async function About() {
   const t = await getTranslations("about");
   const locale = await getLocale();
 
+  const teknofestTeams = experience.filter((e) => e.org.includes("TEKNOFEST")).length;
+  const internships = experience.filter((e) => e.kind.en === "Internship").length;
+
   const stats = [
-    { value: "2", label: t("statTeknofest") },
-    { value: "2", label: t("statInternships") },
+    { value: String(teknofestTeams), label: t("statTeknofest") },
+    { value: String(internships), label: t("statInternships") },
     { value: String(featuredProjects.length), label: t("statProjects") },
   ];
 

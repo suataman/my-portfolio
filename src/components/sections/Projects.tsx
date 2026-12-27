@@ -82,8 +82,10 @@ export async function Projects() {
                   />
                 ) : p.metrics ? (
                   <div className="w-full p-7 sm:p-9">
-                    <p className="heading text-5xl text-accent">0.899</p>
-                    <p className="mt-1 text-muted">ROC-AUC, Logistic Regression</p>
+                    <p className="heading text-5xl text-accent">{p.metrics.rows[0].at(-1)}</p>
+                    <p className="mt-1 text-muted">
+                      {p.metrics.columns.at(-1)}, {p.metrics.rows[0][0]}
+                    </p>
                     <div className="mt-6">
                       <Pipeline steps={p.pipeline.map((s) => pick(s, locale))} compact />
                     </div>

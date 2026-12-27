@@ -8,7 +8,15 @@ import { animate, motion, useReducedMotion } from "framer-motion";
  * The hero's signature moment: a YOLO-style detection box locks onto the
  * avatar once on page load, the same way the UAV tracker locks onto a target.
  */
-export function Viewfinder({ label, status }: { label: string; status: string }) {
+export function Viewfinder({
+  label,
+  status,
+  alt,
+}: {
+  label: string;
+  status: string;
+  alt: string;
+}) {
   const reduce = useReducedMotion();
   const [conf, setConf] = useState(reduce ? 0.98 : 0);
 
@@ -41,7 +49,7 @@ export function Viewfinder({ label, status }: { label: string; status: string })
         />
         <Image
           src="/images/avatar-cartoon.png"
-          alt="Illustrated portrait of Umut at a laptop"
+          alt={alt}
           width={549}
           height={623}
           priority

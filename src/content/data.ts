@@ -38,6 +38,7 @@ export type Project = {
   overview: L;
   highlights: L[];
   pipeline: L[];
+  /** First column = model name, last = headline score. Best model goes in the first row. */
   metrics?: { caption: L; columns: string[]; rows: (string | number)[][] };
   links?: { label: string; href: string }[];
   note?: L;
@@ -157,7 +158,12 @@ export const featuredProjects: Project[] = [
         ["KNN", "0.796", "0.884"],
       ],
     },
-    links: [{ label: "Medium", href: "https://medium.com/@suatamanumut" }],
+    links: [
+      {
+        label: "Medium",
+        href: "https://medium.com/@suatamanumut/kalbin-verilerle-konu%C5%9Fmas%C4%B1-makine-%C3%B6%C4%9Frenmesi-ile-kalp-hastal%C4%B1%C4%9F%C4%B1-riskini-tahmin-etmek-846e8ee155d0",
+      },
+    ],
   },
   {
     slug: "gps-free-autonomous-flight",
@@ -175,7 +181,7 @@ export const featuredProjects: Project[] = [
     },
     tags: ["ROS2", "VIO", "ArduPilot", "Gazebo Harmonic", "Sensor Fusion"],
     overview: {
-      en: "When GPS is jammed or unavailable, a drone has to work out where it is from what it sees. During my internship at Misya I worked on visual-inertial odometry (VIO): fusing camera and IMU data to estimate the vehicle's pose, then and testing it with the ArduPilot flight stack in simulation.",
+      en: "When GPS is jammed or unavailable, a drone has to work out where it is from what it sees. During my internship at Misya I worked on visual-inertial odometry (VIO): fusing camera and IMU data to estimate the vehicle's pose, then testing it with the ArduPilot flight stack in simulation.",
       tr: "GPS karıştırıldığında ya da hiç olmadığında, bir İHA nerede olduğunu gördüklerinden çıkarmak zorundadır. Misya'daki stajımda görsel-ataletsel odometri (VIO) üzerinde çalıştım: kamera ve IMU verisini birleştirip aracın konumunu tahmin etmek, ve bunu simülasyonda ArduPilot ile test etmek.",
     },
     highlights: [

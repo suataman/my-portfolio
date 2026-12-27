@@ -15,6 +15,7 @@
   },
   "hero": {
     "badge": "İş, staj ve freelance projelere açığım",
+    "avatarAlt": "Umut'un dizüstü bilgisayar başındaki çizim portresi",
     "role": "Bilgisayar Mühendisi",
     "headline": "Makinelere görmeyi öğretiyorum.",
     "focus": "Veri Bilimi · Makine Öğrenmesi · Derin Öğrenme · Görüntü İşleme",

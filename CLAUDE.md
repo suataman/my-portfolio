@@ -55,7 +55,7 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 
 ## SEO
 - Layout metadata: canonical `/<locale>`, hreflang en/tr/x-default, OG + twitter card, keywords incl. "Suataman" (no Ş).
-- Project pages set their own canonical/hreflang/OG (child `alternates` replaces layout's, not merged).
+- Project pages set their own canonical/hreflang/OG/twitter (child fields replace layout's, not merged; an omitted one inherits the home page's).
 - Hero H1 contains name + role line + headline (spans; looks unchanged) so the name is in H1.
 - Home page renders JSON-LD `@graph` (Person with `alternateName: ["Umut Suataman"]`, locale-aware `jobTitle`, + WebSite, `sameAs` = `profile.links`) via native `<script type="application/ld+json">`.
 - Search Console: domain property `sc-domain:umutsuataman.dev` verified (TXT `google-site-verification=…` at Cloudflare — keep it). Sitemap submitted 2026-11-26; indexing requested for `/en` and `/tr`. One sitemap covers both locales.

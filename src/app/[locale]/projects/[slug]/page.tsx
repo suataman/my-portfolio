@@ -39,6 +39,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: "article",
       images: [p.image?.src ?? "/images/profile.png"],
     },
+    twitter: {
+      card: "summary_large_image",
+      title: pick(p.title, locale),
+      description: pick(p.summary, locale),
+      images: [p.image?.src ?? "/images/profile.png"],
+    },
   };
 }
 
