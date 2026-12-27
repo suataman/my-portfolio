@@ -19,7 +19,7 @@
     "role": "Computer Engineer",
     "headline": "I teach machines to see.",
     "focus": "Data Science · Machine Learning · Deep Learning · Computer Vision",
-    "intro": "From real-time UAV detection with YOLOv8 to GPS-free autonomous flight on ROS2, I build vision and ML systems that work outside the notebook. I build full-stack web apps too.",
+    "intro": "From <b>real-time UAV detection</b> with YOLOv8 to <b>GPS-free autonomous flight</b> on ROS2, I build vision and ML systems that work outside the notebook. I build full-stack web apps too.",
     "cta": "Download CV",
     "ctaWeb": "Web CV",
     "projects": "See projects"
@@ -27,7 +27,7 @@
   "about": {
     "label": "About",
     "title": "Engineer by degree, vision nerd by choice.",
-    "bio": "I graduated in Computer Engineering from Balıkesir University in 2025. Most of my work sits where data meets the physical world: detecting aircraft in a video stream, estimating a drone's position without GPS, or predicting clinical risk from patient data. I like taking a model from an idea to something that runs in real time.",
+    "bio": "I graduated in Computer Engineering from Balıkesir University in 2025. Most of my work sits where data meets the physical world: <b>detecting aircraft</b> in a video stream, <b>estimating a drone's position</b> without GPS, or <b>predicting clinical risk</b> from patient data. I like taking a model from an idea to something that runs in real time.",
     "focusTitle": "Focus",
     "statsTitle": "In numbers",
     "statTeknofest": "TEKNOFEST teams",
@@ -55,7 +55,7 @@
   "web": {
     "label": "Web",
     "title": "Also building for the web",
-    "text": "Before vision and ML, I built backends and web apps, and I still do. I use React and Next.js on the front end and Node.js, REST APIs, MySQL and Firebase behind them. This site is built with Next.js, TypeScript and Tailwind.",
+    "text": "Before vision and ML, I built backends and web apps, and I still do. I use <b>React</b> and <b>Next.js</b> on the front end and <b>Node.js, REST APIs, MySQL</b> and <b>Firebase</b> behind them. This site is built with Next.js, TypeScript and Tailwind.",
     "examples": "TravelArt backend · Image Processor · Chat Sentiment App"
   },
   "experience": {

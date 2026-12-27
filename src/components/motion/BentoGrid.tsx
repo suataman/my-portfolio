@@ -1,30 +1,15 @@
 "use client";
 
 import { useRef } from "react";
-import { gsap, HOVER_QUERY, MOTION_QUERY, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { gsap, HOVER_QUERY, useGSAP } from "@/lib/gsap";
 
-/** Bento list: items rise in one staggered pass, and each tile tilts and lights up under the cursor. */
+/** Bento list: each tile tilts and lights up under the cursor. */
 export function BentoGrid({ children, className }: { children: React.ReactNode; className?: string }) {
   const root = useRef<HTMLUListElement>(null);
 
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
-
-      mm.add(MOTION_QUERY, () => {
-        // Anything already on screen (reload, deep link) stays put
-        const items = gsap.utils
-          .toArray<HTMLElement>(root.current?.children ?? [])
-          .filter((el) => el.getBoundingClientRect().top > window.innerHeight);
-        if (items.length === 0) return;
-        gsap.set(items, { y: 44, scale: 0.96, opacity: 0 });
-        ScrollTrigger.batch(items, {
-          start: "top 88%",
-          once: true,
-          onEnter: (batch) =>
-            gsap.to(batch, { y: 0, scale: 1, opacity: 1, duration: 0.8, stagger: 0.09, ease: "power3.out" }),
-        });
-      });
 
       mm.add(HOVER_QUERY, () => {
         const cleanups = gsap.utils.toArray<HTMLElement>("[data-tile]", root.current).map((tile) => {

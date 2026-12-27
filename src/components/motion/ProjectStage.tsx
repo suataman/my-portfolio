@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { afterFirstPaint, canRun3D, SCENE_QUERY } from "@/lib/can-run-3d";
 import { gsap, SplitText, STAGE_QUERY, useGSAP } from "@/lib/gsap";
-import { HOLD, MOVE, stage } from "@/lib/stage";
+import { HOLD, stage } from "@/lib/stage";
 import type { Area } from "../three/ProjectModels";
 
 const ProjectModels = dynamic(() => import("../three/ProjectModels"), { ssr: false });
@@ -12,7 +12,7 @@ const ProjectModels = dynamic(() => import("../three/ProjectModels"), { ssr: fal
 /**
  * Pinned scrollytelling for the featured projects. Pinning itself is CSS
  * (`position: sticky`, see `.stage-track`), so the page height is right from
- * the first paint; GSAP only scrubs the hand-over between panels. On capable
+ * the first paint. On capable
  * desktops one canvas behind the text shows a 3D model per project, driven by
  * the same timeline; everyone else keeps the flat visuals.
  */
@@ -88,16 +88,34 @@ export function ProjectStage({ slugs, children }: { slugs: string[]; children: R
         const panels = gsap.utils.toArray<HTMLElement>("[data-panel]", el);
         const ticks = gsap.utils.toArray<HTMLElement>("[data-tick]", el);
         const parts = panels.map((panel) => ({
-          words: SplitText.create(panel.querySelector("[data-title]"), { type: "words" }).words,
+          words: SplitText.create(panel.querySelector("[data-title]"), { type: "words", mask: "words", wordsClass: "rv" }).words,
           lines: panel.querySelectorAll("[data-line]"),
           visual: panel.querySelector("[data-visual]"),
         }));
         const total = panels.length - 1 + HOLD;
         let active = 0;
+        let swap: gsap.core.Timeline | undefined;
 
         const activate = (index: number) => {
           active = index;
           panels.forEach((p, i) => p.setAttribute("data-active", String(i === index)));
+        };
+        // Scrolling only decides which project is on stage. The text then changes
+        // over at its own speed, so it is never left half faded.
+        const show = (index: number) => {
+          const previous = active;
+          const from = index > previous ? 1 : -1;
+          const { words, lines, visual } = parts[index];
+          swap?.kill();
+          activate(index);
+          panels.forEach((p, i) => i !== previous && gsap.set(p, { opacity: 0 }));
+          swap = gsap
+            .timeline()
+            .to(panels[previous], { opacity: 0, duration: 0.2, ease: "none" })
+            .set(panels[index], { opacity: 1 })
+            .fromTo(words, { yPercent: 135 * from }, { yPercent: 0, duration: 0.9, stagger: 0.05, ease: "expo.out" }, 0.2)
+            .fromTo(lines, { y: 26 * from, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.06, ease: "power3.out" }, 0.3)
+            .fromTo(visual, { scale: 0.92, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.8, ease: "power3.out" }, 0.3);
         };
 
         const tl = gsap.timeline({
@@ -105,33 +123,11 @@ export function ProjectStage({ slugs, children }: { slugs: string[]; children: R
           scrollTrigger: { trigger: el, start: "top 64px", end: "bottom bottom", scrub: 0.8 },
           onUpdate: () => {
             stage.time = tl.time();
-            const index = Math.min(panels.length - 1, Math.floor(tl.time() + 0.3));
-            if (index !== active) activate(index);
+            const index = Math.min(panels.length - 1, Math.floor(tl.time() + 0.38));
+            if (index !== active) show(index);
           },
         });
 
-        for (let i = 0; i < panels.length - 1; i++) {
-          const from = parts[i];
-          const to = parts[i + 1];
-          const out = i + HOLD;
-          const enter = out + MOVE * 0.4;
-
-          // The camera flies through the current visual…
-          tl.fromTo(from.visual, { scale: 1, z: 0 }, { scale: 1.3, duration: MOVE * 0.5, ease: "power2.in" }, out)
-            .fromTo(from.words, { yPercent: 0 }, { yPercent: -80, duration: MOVE * 0.4, stagger: 0.02, ease: "power2.in" }, out)
-            .fromTo(from.lines, { y: 0 }, { y: -36, duration: MOVE * 0.4, stagger: 0.015, ease: "power2.in" }, out)
-            .fromTo(panels[i], { opacity: 1 }, { opacity: 0, duration: MOVE * 0.32 }, out + MOVE * 0.08)
-            // …and the next one comes up from behind it
-            .fromTo(panels[i + 1], { opacity: 0 }, { opacity: 1, duration: MOVE * 0.35 }, enter)
-            .fromTo(
-              to.visual,
-              { scale: 0.68, rotationY: -16, transformPerspective: 1200 },
-              { scale: 1, rotationY: 0, duration: MOVE * 0.6, ease: "power2.out" },
-              enter,
-            )
-            .fromTo(to.words, { yPercent: 45 }, { yPercent: 0, duration: MOVE * 0.45, stagger: 0.025, ease: "power2.out" }, enter)
-            .fromTo(to.lines, { y: 40 }, { y: 0, duration: MOVE * 0.5, stagger: 0.02, ease: "power2.out" }, enter);
-        }
         ticks.forEach((tick, i) => {
           tl.fromTo(tick, { scaleY: 0 }, { scaleY: 1, duration: i === panels.length - 1 ? HOLD : 1 }, i);
         });
@@ -147,6 +143,8 @@ export function ProjectStage({ slugs, children }: { slugs: string[]; children: R
         el.addEventListener("focusin", onFocus);
         return () => {
           el.removeEventListener("focusin", onFocus);
+          swap?.revert();
+          gsap.set(panels, { clearProps: "opacity" });
           activate(0);
           stage.time = 0;
         };

@@ -18,9 +18,11 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 | `src/app/[locale]/[...rest]/page.tsx`, `not-found.tsx` | Catch-all → localized 404 |
 | `src/components/sections/*` | One component per home section + shared `Section` wrapper |
 | `src/components/*` | Navbar, Footer, CopyEmail, Pipeline (`flow` / `flow-compact` / `cascade`), Viewfinder (hero layers, parallax, 3D loading), icons |
-| `src/components/motion/*` | `ProjectStage` (pinned project scene + 3D models canvas), `BentoGrid` (staggered reveal + tile tilt), `KineticHeading` (SplitText h2) |
+| `src/components/motion/*` | `ProjectStage` (pinned project scene + 3D models canvas), `BentoGrid` (tile tilt + cursor light), `TextMotion` (plays every `[data-reveal]`), `LockOn` (detection box on `[data-lock]` text) |
 | `src/components/three/*` | `SceneCanvas` (shared R3F root), `GlassScene` + `glass-shader` (hero slab, renders on demand), `ProjectModels` (one canvas for all projects; slug → model map), `models/*` (procedural models), `palette` (CSS tokens → 3D colors, follows the theme) |
 | `src/lib/gsap.ts`, `src/lib/can-run-3d.ts` | GSAP plugin registration + media queries; device gate checked before Three.js downloads |
+| `src/components/{SkillGlyph,StackScene}.tsx` | Skill tile drawings; CSS 3D stack in the Web section |
+| `src/lib/rich.tsx` | `t.rich` formatter: `<b>` in messages marks key terms (hero.intro, about.bio, web.text) |
 | `src/lib/stage.ts` | Shared clock of the project scene: GSAP writes `stage.time`, models read it via `phaseOf`; `HOLD`/`MOVE` timing |
 | `scripts/contours.mjs` | Generates `public/images/contours.svg` (page background map) |
 | `src/content/data.ts` | **All portfolio content**: `profile`, `featuredProjects`, `otherProjects`, `experience`, `skillGroups`, `education`, `certificates` |
@@ -54,6 +56,7 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 ## Motion rules
 - Import GSAP only from `@/lib/gsap`. Animate `transform`/`opacity` only, inside `gsap.matchMedia` so reduced motion gets the static page.
 - Project scene: pinning is CSS `position: sticky` (`.stage-track`/`.stage-pin`), GSAP only scrubs. The Tailwind `stage:` variant and `STAGE_QUERY` must hold the same conditions. Mobile, short windows, reduced motion and no-JS get plain cards.
+- **Text never follows scroll distance.** It plays on its own clock when it enters the screen: add `data-reveal="words"` (headings), `"lines"` (paragraphs), `"item"` (cards, rows) or `"in"` (CSS reacts to `data-in`). Hero text is pure CSS (`.hero-word`, `.hero-in`, delay via `--i`; the intro uses `.hero-slide` without opacity because it is the LCP element). In the project scene the scroll only picks the active project and drives the models.
 - In a project panel, never transform the text column or an ancestor of `[data-title]`: its `::after` link covers the whole panel.
 - Three.js loads on the first cursor movement or scroll after page load (or after 4 s), desktop only (`afterFirstPaint`, `canRun3D`): hero first, project models 0.9 s later. CSS `.glass-plate` and the flat project visuals are the fallback.
 - `models:` Tailwind variant = the project scene while its 3D models are on screen. Models are procedural (no assets) and illustrative; never present them as results.

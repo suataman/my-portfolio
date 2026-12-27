@@ -31,7 +31,7 @@ export async function Projects() {
 
       <div className="mt-16">
         <div className="flex items-baseline justify-between gap-4">
-          <h3 className="heading text-xl text-fg">{t("otherTitle")}</h3>
+          <h3 data-reveal="words" className="heading text-xl text-fg">{t("otherTitle")}</h3>
           <a
             href={`${profile.links.github}?tab=repositories`}
             target="_blank"
@@ -43,7 +43,7 @@ export async function Projects() {
         </div>
         <BentoGrid className="mt-6 grid gap-4 md:grid-cols-[1.25fr_1fr]">
           {otherProjects.map((o, i) => (
-            <li key={o.repo} className={i === 0 ? "md:row-span-2" : ""}>
+            <li key={o.repo} data-reveal="item" className={i === 0 ? "md:row-span-2" : ""}>
               <a
                 data-tile
                 href={repoUrl(o.repo)}

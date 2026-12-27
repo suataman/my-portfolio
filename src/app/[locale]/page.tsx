@@ -6,6 +6,7 @@ import { Skills } from "@/components/sections/Skills";
 import { Web } from "@/components/sections/Web";
 import { Experience } from "@/components/sections/Experience";
 import { Contact } from "@/components/sections/Contact";
+import { TextMotion } from "@/components/motion/TextMotion";
 import { profile, siteUrl } from "@/content/data";
 
 export default async function HomePage({
@@ -61,6 +62,7 @@ export default async function HomePage({
       <Web />
       <Experience />
       <Contact />
+      <TextMotion />
     </>
   );
 }

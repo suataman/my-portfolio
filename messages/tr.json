@@ -19,7 +19,7 @@
     "role": "Bilgisayar Mühendisi",
     "headline": "Makinelere görmeyi öğretiyorum.",
     "focus": "Veri Bilimi · Makine Öğrenmesi · Derin Öğrenme · Görüntü İşleme",
-    "intro": "YOLOv8 ile gerçek zamanlı İHA tespitinden ROS2 üzerinde GPS'siz otonom uçuşa kadar, notebook'un dışında da çalışan görüntü işleme ve ML sistemleri geliştiriyorum. Full-stack web uygulamaları da yapıyorum.",
+    "intro": "YOLOv8 ile <b>gerçek zamanlı İHA tespitinden</b> ROS2 üzerinde <b>GPS'siz otonom uçuşa</b> kadar, notebook'un dışında da çalışan görüntü işleme ve ML sistemleri geliştiriyorum. Full-stack web uygulamaları da yapıyorum.",
     "cta": "CV indir",
     "ctaWeb": "Web CV",
     "projects": "Projeleri gör"
@@ -27,7 +27,7 @@
   "about": {
     "label": "Hakkımda",
     "title": "Diploması mühendislik, tutkusu görüntü işleme.",
-    "bio": "2025'te Balıkesir Üniversitesi Bilgisayar Mühendisliği'nden mezun oldum. Çalışmalarımın çoğu verinin fiziksel dünyayla buluştuğu yerde: video akışında uçak tespit etmek, GPS olmadan bir İHA'nın konumunu tahmin etmek ya da hasta verisinden klinik risk tahmin etmek. Bir modeli fikir aşamasından gerçek zamanlı çalışan bir sisteme dönüştürmeyi seviyorum.",
+    "bio": "2025'te Balıkesir Üniversitesi Bilgisayar Mühendisliği'nden mezun oldum. Çalışmalarımın çoğu verinin fiziksel dünyayla buluştuğu yerde: video akışında <b>uçak tespit etmek</b>, GPS olmadan bir <b>İHA'nın konumunu tahmin etmek</b> ya da hasta verisinden <b>klinik risk tahmin etmek</b>. Bir modeli fikir aşamasından gerçek zamanlı çalışan bir sisteme dönüştürmeyi seviyorum.",
     "focusTitle": "Odak",
     "statsTitle": "Rakamlarla",
     "statTeknofest": "TEKNOFEST takımı",
@@ -55,7 +55,7 @@
   "web": {
     "label": "Web",
     "title": "Web tarafında da üretiyorum",
-    "text": "Görüntü işleme ve ML'den önce backend ve web uygulamaları geliştirdim, hâlâ da geliştiriyorum. Ön yüzde React ve Next.js, arka tarafta Node.js, REST API'ler, MySQL ve Firebase kullanıyorum. Bu site de Next.js, TypeScript ve Tailwind ile yapıldı.",
+    "text": "Görüntü işleme ve ML'den önce backend ve web uygulamaları geliştirdim, hâlâ da geliştiriyorum. Ön yüzde <b>React</b> ve <b>Next.js</b>, arka tarafta <b>Node.js, REST API'ler, MySQL</b> ve <b>Firebase</b> kullanıyorum. Bu site de Next.js, TypeScript ve Tailwind ile yapıldı.",
     "examples": "TravelArt backend · Image Processor · Chat Sentiment App"
   },
   "experience": {

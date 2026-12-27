@@ -14,7 +14,7 @@ export async function Experience() {
           <span aria-hidden="true" className="timeline-fill absolute inset-y-0 left-0 w-px bg-accent" />
           <ol className="border-l border-line">
           {experience.map((e) => (
-            <li key={e.org} className="relative pb-10 pl-7 last:pb-0">
+            <li key={e.org} data-reveal="item" className="relative pb-10 pl-7 last:pb-0">
               <span
                 aria-hidden="true"
                 className="absolute -left-[5px] top-2 size-2.5 rounded-full border-2 border-accent bg-bg"
@@ -42,7 +42,7 @@ export async function Experience() {
         </div>
 
         <div className="space-y-10">
-          <div>
+          <div data-reveal="item">
             <h3 className="border-b border-line pb-3 font-semibold text-fg">{t("education")}</h3>
             <p className="mt-4 text-fg">{pick(education.degree, locale)}</p>
             <p className="text-muted">
@@ -50,7 +50,7 @@ export async function Experience() {
             </p>
           </div>
           {certificates.length > 0 && (
-            <div>
+            <div data-reveal="item">
               <h3 className="border-b border-line pb-3 font-semibold text-fg">
                 {t("certificates", { count: certificates.length })}
               </h3>

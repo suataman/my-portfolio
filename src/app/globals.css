@@ -174,6 +174,96 @@ body {
   }
 }
 
+/* Text */
+.rv-mask, .hero-word { clip-path: inset(-0.16em -0.12em); }
+.rv-mask { overflow: visible !important; }
+.hero-word, .hero-word > span { display: inline-block; }
+.hero-word { transition: color 0.25s; }
+.hero-word[data-locked] { color: var(--hud); }
+.hero-word > span { animation: rise 1s calc(0.05s + var(--i) * 0.11s) cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.hero-in { animation: hero-in 0.8s calc(0.1s + var(--i, 0) * 0.07s) cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+/* The intro is the largest paint: it slides but never starts transparent */
+.hero-slide { animation: hero-slide 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes hero-slide { from { transform: translateY(20px); } }
+@keyframes rise { from { transform: translateY(135%) rotate(5deg); } }
+@keyframes hero-in { from { transform: translateY(20px); opacity: 0; } }
+
+/* LockOn: the detection box on text */
+.lock-box { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; }
+.lock-box > span { position: absolute; top: 0; left: 0; width: 13px; height: 13px; border-color: var(--hud); }
+
+/* A label held by two brackets that open under the cursor */
+.tag-lock { position: relative; }
+.tag-lock::before, .tag-lock::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: 0 solid var(--hud);
+  transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+.tag-lock::before { top: 0; left: 0; border-width: 1.5px 0 0 1.5px; }
+.tag-lock::after { right: 0; bottom: 0; border-width: 0 1.5px 1.5px 0; }
+.tag-lock:hover::before { transform: translate(-3px, -3px); }
+.tag-lock:hover::after { transform: translate(3px, 3px); }
+
+/* Skill drawings */
+.g-pop { transform-box: fill-box; transform-origin: center; }
+@keyframes pop { from { transform: scale(0); opacity: 0; } }
+
+/* Web section: three panes and one request */
+.stack { height: 27rem; display: grid; place-items: center; perspective: 1100px; }
+.stack-world {
+  position: relative;
+  width: 18rem;
+  height: 12rem;
+  transform-style: preserve-3d;
+  transform: translateY(5.2rem) rotateX(56deg) rotateZ(-34deg);
+}
+.stack-pane {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1rem 1.4rem;
+  border: 1px solid color-mix(in oklab, var(--hud) 45%, var(--line));
+  border-radius: 1rem;
+  background: linear-gradient(140deg, var(--sheen), transparent 60%), color-mix(in oklab, var(--surface) 90%, transparent);
+  box-shadow: 0 0 40px -14px var(--shade);
+  color: var(--fg);
+  font-size: 1.7rem;
+  font-stretch: 112%;
+  font-weight: 700;
+  line-height: 1.2;
+  transform: translateZ(calc(var(--n) * 7.6rem));
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.stack:hover .stack-pane { transform: translateZ(calc(var(--n) * 8.6rem)); }
+.stack-request {
+  position: absolute;
+  right: 1.8rem;
+  bottom: 1.8rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translateZ(15.4rem);
+}
+@keyframes unstack { from { transform: translateZ(0); opacity: 0; } }
+@keyframes request {
+  0%, 12% { transform: translateZ(15.4rem); }
+  30%, 38% { transform: translateZ(7.8rem); }
+  50%, 58% { transform: translateZ(0.2rem); }
+  70%, 76% { transform: translateZ(7.8rem); }
+  92%, 100% { transform: translateZ(15.4rem); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-in] .g-pop { animation: pop 0.5s calc(0.25s + var(--i) * 0.05s) cubic-bezier(0.34, 1.4, 0.64, 1) backwards; }
+  .stack[data-in] .stack-pane { animation: unstack 1.1s calc(0.1s + var(--n) * 0.12s) cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .stack[data-in] .stack-request { animation: request 5s 1.4s ease-in-out infinite; }
+}
+
 /* Viewfinder corner brackets */
 .corner {
   position: absolute;
@@ -260,5 +350,5 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .pulse-dot, .corner, .lock-label, .lock-frame, .menu-in { animation: none; }
+  .pulse-dot, .corner, .lock-label, .lock-frame, .menu-in, .hero-in, .hero-slide, .hero-word > span { animation: none; }
 }

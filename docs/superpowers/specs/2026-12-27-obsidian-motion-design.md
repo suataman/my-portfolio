@@ -42,3 +42,12 @@ Feedback: transitions too fast, palette and design should improve, use 3D models
 - **Transitions:** 150svh of scroll per project (was 90), longer rest, softer scrub (0.8 s, was 0.35).
 - **3D models,** built in code, no downloaded assets: a fixed-wing UAV held by a detection box; a heart of 270 beads, one per patient in the dataset; a drone mapping terrain, flown by the scroll; one photo with the crop, rotate, flip and resize operations. Illustrations, not results: the real UAV screenshot stays visible next to its model.
 - Pipelines and metrics become a caption under the model. Phones, weak devices, reduced motion and no-JS keep the flat visuals.
+
+## Third round: text (after Umut's feedback)
+Feedback: text sections (hero, web, technologies) look flat; text tied to scroll distance sometimes stays unreadable until fully scrolled.
+
+- All text now plays on its own clock as soon as it enters the screen; only the 3D models and progress bars still follow the scroll.
+- Hero: headline words rise from a mask, then the detection box reads them one by one and rests on the last. It also locks onto any word under the cursor.
+- Technologies: large type instead of chips, same lock on hover, one small drawing per tile.
+- Web: CSS 3D stack (front end, server, data) with a request travelling between the layers; examples set in large type.
+- Key terms in the hero, about and web paragraphs are emphasized. Wording is unchanged.
