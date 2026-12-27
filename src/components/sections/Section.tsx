@@ -11,7 +11,7 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section id={id} className="border-t border-line">
+    <section id={id}>
       <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 md:py-28">
         <div className="mb-12 max-w-2xl">
           <h2 className="heading text-[clamp(1.9rem,4vw,2.8rem)] text-fg">{title}</h2>

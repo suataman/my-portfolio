@@ -33,3 +33,12 @@ Raise the visual, motion and 3D quality of the portfolio without touching its co
 
 CLS 0, accessibility 100, initial JS 223 KB -> 213 KB; 3D adds 196 KB after load on capable desktops only.
 Pinning uses CSS `position: sticky` instead of a ScrollTrigger pin, so page height is right from the first paint and anchors land correctly.
+
+## Second round (same day, after Umut's preview feedback)
+Feedback: transitions too fast, palette and design should improve, use 3D models in the projects, background too plain.
+
+- **Palette, "blue-hour flight":** deep petrol instead of near-black. Mint (`--hud`) = what the machine sees, amber (`--accent`) = what people act on. All text pairs are above 4.5:1 in both themes.
+- **Background:** static topographic contour map (`scripts/contours.mjs` generates it, 14 KB gzipped) and a horizon glow, both drifting slightly with the scroll. Nothing moves on its own.
+- **Transitions:** 150svh of scroll per project (was 90), longer rest, softer scrub (0.8 s, was 0.35).
+- **3D models,** built in code, no downloaded assets: a fixed-wing UAV held by a detection box; a heart of 270 beads, one per patient in the dataset; a drone mapping terrain, flown by the scroll; one photo with the crop, rotate, flip and resize operations. Illustrations, not results: the real UAV screenshot stays visible next to its model.
+- Pipelines and metrics become a caption under the model. Phones, weak devices, reduced motion and no-JS keep the flat visuals.

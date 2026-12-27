@@ -4,7 +4,7 @@ export async function Web() {
   const t = await getTranslations("web");
   const examples = t("examples").split(" · ");
   return (
-    <section id="web" className="border-t border-line">
+    <section id="web">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 sm:px-8 md:grid-cols-[1fr_1.4fr] md:py-20">
         <h2 className="heading text-2xl text-fg sm:text-3xl">{t("title")}</h2>
         <div>

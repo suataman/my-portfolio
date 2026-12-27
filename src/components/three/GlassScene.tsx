@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { createRoot, extend, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import { extend, useFrame, useThree } from "@react-three/fiber";
 import { ExtrudeGeometry, Mesh, ShaderMaterial, Shape, Vector2, Vector3 } from "three";
 import { fragmentShader, vertexShader } from "./glass-shader";
+import { readPalette } from "./palette";
+import { SceneCanvas } from "./SceneCanvas";
 
 // Registering only what is used keeps the rest of Three.js out of the bundle
 extend({ Mesh });
@@ -41,14 +43,10 @@ function slabGeometry() {
   return geometry.translate(0, 0, -depth - bevel);
 }
 
-/** Theme tokens are hex strings; the shader works directly in display space. */
-function readColor(styles: CSSStyleDeclaration, name: string, target: Vector3) {
-  let hex = styles.getPropertyValue(name).trim().replace("#", "");
-  if (hex.length === 3) hex = [...hex].map((c) => c + c).join("");
-  const n = Number.parseInt(hex, 16);
-  if (hex.length === 6 && !Number.isNaN(n)) {
-    target.set(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
-  }
+/** The shader works directly in display space, so no color management here. */
+function setHex(target: Vector3, hex: string) {
+  const n = Number.parseInt(hex.slice(1), 16);
+  target.set(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
 }
 
 function createMaterial() {
@@ -58,23 +56,24 @@ function createMaterial() {
     uniforms: {
       uBg: { value: new Vector3() },
       uSurface: { value: new Vector3() },
-      uAccent: { value: new Vector3() },
-      uSpec: { value: new Vector3(0.93, 1, 0.95) },
+      uHud: { value: new Vector3() },
+      uWarm: { value: new Vector3() },
       uLight: { value: new Vector2(-1.5, 1.7) },
     },
   });
 }
 
-function syncTheme(material: ShaderMaterial) {
-  const styles = getComputedStyle(document.documentElement);
-  readColor(styles, "--bg", material.uniforms.uBg.value);
-  readColor(styles, "--surface", material.uniforms.uSurface.value);
-  readColor(styles, "--accent", material.uniforms.uAccent.value);
+function syncTheme({ uniforms }: ShaderMaterial) {
+  const palette = readPalette();
+  setHex(uniforms.uBg.value, palette.bg);
+  setHex(uniforms.uSurface.value, palette.surface);
+  setHex(uniforms.uHud.value, palette.hud);
+  setHex(uniforms.uWarm.value, palette.dark ? "#ffb765" : "#ffd9ad");
 }
 
-type Slab = { geometry: ExtrudeGeometry; material: ShaderMaterial };
-
-function GlassSlab({ geometry, material }: Slab) {
+function GlassSlab() {
+  const geometry = useMemo(() => slabGeometry(), []);
+  const material = useMemo(() => createMaterial(), []);
   const mesh = useRef<Mesh>(null);
   const invalidate = useThree((s) => s.invalidate);
   const canvas = useThree((s) => s.gl.domElement);
@@ -99,6 +98,7 @@ function GlassSlab({ geometry, material }: Slab) {
       invalidate();
     });
     theme.observe(document.documentElement, { attributeFilter: ["class"] });
+    syncTheme(material);
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => {
       theme.disconnect();
@@ -127,57 +127,9 @@ function GlassSlab({ geometry, material }: Slab) {
 
 /** The hero's glass slab. Fills its parent and calls `onReady` once the first frame is on screen. */
 export default function GlassScene({ onReady, onLost }: { onReady: () => void; onLost: () => void }) {
-  const host = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = host.current;
-    if (!el) return;
-    let alive = true;
-    const canvas = document.createElement("canvas");
-    canvas.style.cssText = "display:block;width:100%;height:100%";
-    el.append(canvas);
-
-    const geometry = slabGeometry();
-    const material = createMaterial();
-    syncTheme(material);
-
-    const root = createRoot(canvas);
-    const size = () => ({ width: el.clientWidth, height: el.clientHeight, top: 0, left: 0 });
-    const lost = () => alive && onLost();
-    canvas.addEventListener("webglcontextlost", lost);
-
-    const configure = () =>
-      root.configure({
-        gl: { antialias: true, alpha: true, powerPreference: "low-power" },
-        frameloop: "demand",
-        dpr: [1, 1.5],
-        camera: { fov: FOV, position: [0, 0, CAMERA_Z] },
-        size: size(),
-      });
-
-    const resize = new ResizeObserver(() => {
-      if (alive && el.clientWidth > 0) void configure();
-    });
-
-    configure()
-      .then(() => {
-        if (!alive) return;
-        root.render(<GlassSlab geometry={geometry} material={material} />);
-        resize.observe(el);
-        requestAnimationFrame(() => requestAnimationFrame(() => alive && onReady()));
-      })
-      .catch(lost);
-
-    return () => {
-      alive = false;
-      resize.disconnect();
-      canvas.removeEventListener("webglcontextlost", lost);
-      root.unmount();
-      geometry.dispose();
-      material.dispose();
-      canvas.remove();
-    };
-  }, [onReady, onLost]);
-
-  return <div ref={host} className="absolute -inset-[12%]" />;
+  return (
+    <SceneCanvas className="absolute -inset-[12%]" fov={FOV} distance={CAMERA_Z} onReady={onReady} onLost={onLost}>
+      <GlassSlab />
+    </SceneCanvas>
+  );
 }

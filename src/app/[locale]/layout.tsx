@@ -94,6 +94,10 @@ export default async function LocaleLayout({ children, params }: Props) {
         >
           {t("skip")}
         </a>
+        <div className="backdrop" aria-hidden="true">
+          <div className="backdrop-dusk" />
+          <div className="backdrop-terrain" />
+        </div>
         <NextIntlClientProvider>
           <Navbar />
           <main id="main" className="flex-1 overflow-x-clip">

@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { canRun3D, SCENE_QUERY } from "@/lib/can-run-3d";
+import { afterFirstPaint, canRun3D, SCENE_QUERY } from "@/lib/can-run-3d";
 import { gsap, HOVER_QUERY, MOTION_QUERY, useGSAP } from "@/lib/gsap";
 
 const GlassScene = dynamic(() => import("./three/GlassScene"), { ssr: false });
@@ -21,29 +21,13 @@ export function Viewfinder({ label, status, alt }: { label: string; status: stri
   const onReady = useCallback(() => setScene("ready"), []);
   const onLost = useCallback(() => setScene("off"), []);
 
-  // Three.js never competes with the first paint: it loads on the first cursor
-  // movement after the page has loaded, or a few seconds later if there is none
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const start = () => {
-      clearTimeout(timer);
-      window.removeEventListener("pointermove", start);
-      if (canRun3D()) setScene("loading");
-    };
-    const arm = () => {
-      window.addEventListener("pointermove", start, { once: true, passive: true });
-      timer = setTimeout(start, 4000);
-    };
-    if (document.readyState === "complete") arm();
-    else window.addEventListener("load", arm, { once: true });
-
+    const cancel = afterFirstPaint(() => canRun3D() && setScene("loading"));
     const query = window.matchMedia(SCENE_QUERY);
     const onChange = () => !query.matches && setScene("off");
     query.addEventListener("change", onChange);
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener("load", arm);
-      window.removeEventListener("pointermove", start);
+      cancel();
       query.removeEventListener("change", onChange);
     };
   }, []);
@@ -133,7 +117,7 @@ export function Viewfinder({ label, status, alt }: { label: string; status: stri
           <span className="corner bl" />
           <span className="corner br" />
           <span className="lock-frame absolute inset-0 border border-hud/55" />
-          <span className="lock-label absolute -top-8 left-0 whitespace-nowrap rounded-sm bg-hud px-2 py-1 font-mono text-[0.72rem] font-medium text-accent-ink">
+          <span className="lock-label absolute -top-8 left-0 whitespace-nowrap rounded-sm bg-hud px-2 py-1 font-mono text-[0.72rem] font-medium text-hud-ink">
             {label} <span ref={conf}>0.98</span>
           </span>
         </div>

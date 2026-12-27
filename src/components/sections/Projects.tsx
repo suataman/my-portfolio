@@ -17,7 +17,7 @@ export async function Projects() {
 
   return (
     <Section id="projects" title={t("title")}>
-      <ProjectStage count={featuredProjects.length}>
+      <ProjectStage slugs={featuredProjects.map((p) => p.slug)}>
         {featuredProjects.map((p, i) => (
           <ProjectPanel
             key={p.slug}
@@ -143,7 +143,7 @@ async function ProjectPanel({
 
       <div
         data-visual
-        className="glass-plate relative flex min-h-56 items-center border-t border-line md:border-t-0 md:border-l stage:aspect-[4/3] stage:max-h-[26rem] stage:w-full stage:overflow-hidden stage:rounded-3xl stage:border stage:shadow-[inset_0_1px_0_var(--edge),0_40px_70px_-40px_var(--shade)]"
+        className="glass-plate relative flex min-h-56 items-center border-t border-line md:border-t-0 md:border-l stage:aspect-[4/3] stage:max-h-[26rem] stage:w-full stage:overflow-hidden stage:rounded-3xl stage:border stage:shadow-[inset_0_1px_0_var(--edge),0_40px_70px_-40px_var(--shade)] models:aspect-auto models:h-[calc(100svh-7rem)] models:max-h-[42rem] models:items-end models:overflow-visible models:rounded-none models:border-0 models:bg-transparent models:bg-none models:shadow-none"
       >
         {p.image ? (
           <Image
@@ -152,14 +152,14 @@ async function ProjectPanel({
             width={p.image.width}
             height={p.image.height}
             sizes="(min-width: 768px) 34rem, 100vw"
-            className="h-full w-full object-cover object-left"
+            className="h-full w-full object-cover object-left models:h-24 models:w-auto models:rounded-xl models:border models:border-line"
           />
         ) : (
-          <div className="w-full p-7 sm:p-9">
+          <div className="w-full p-7 sm:p-9 models:flex models:items-end models:gap-7 models:p-0">
             {p.metrics && (
-              <div className="mb-6">
-                <p className="heading text-5xl text-accent stage:text-7xl">{p.metrics.rows[0].at(-1)}</p>
-                <p className="mt-1 text-muted">
+              <div className="mb-6 models:mb-0 models:shrink-0">
+                <p className="heading text-5xl text-accent stage:text-7xl models:text-4xl">{p.metrics.rows[0].at(-1)}</p>
+                <p className="mt-1 text-muted models:text-sm">
                   {p.metrics.columns.at(-1)}, {p.metrics.rows[0][0]}
                 </p>
               </div>

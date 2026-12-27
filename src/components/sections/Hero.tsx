@@ -9,14 +9,14 @@ export async function Hero() {
   const focus = t("focus").split(" · ");
 
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-20 sm:px-8 md:grid-cols-[1.15fr_1fr] md:pt-20 md:pb-28 short:pt-10 short:pb-16">
+    <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-12 pb-20 sm:px-8 md:grid-cols-[1.15fr_1fr] md:pt-20 md:pb-28 short:pt-7 short:pb-16">
       <div>
         <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-sm text-fg">
           <span className="pulse-dot size-2 rounded-full bg-accent" aria-hidden="true" />
           {t("badge")}
         </p>
 
-        <h1 className="mt-8 short:mt-5">
+        <h1 className="mt-8 short:mt-4">
           <span className="block text-lg text-muted">
             {profile.name}, {t("role")}
           </span>
@@ -40,7 +40,7 @@ export async function Hero() {
           ))}
         </ul>
 
-        <div className="mt-9 flex short:mt-6 flex-wrap items-center gap-3">
+        <div className="mt-9 flex short:mt-5 flex-wrap items-center gap-3">
           <a
             href={profile.cv.ml}
             download

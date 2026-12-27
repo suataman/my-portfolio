@@ -1,4 +1,4 @@
-/** Media conditions for the WebGL slab: a desktop-class pointer device that welcomes motion. */
+/** Media conditions for the WebGL scenes: a desktop-class pointer device that welcomes motion. */
 export const SCENE_QUERY =
   "(min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
 
@@ -19,4 +19,31 @@ export function canRun3D(): boolean {
   if (!gl) return false;
   gl.getExtension("WEBGL_lose_context")?.loseContext();
   return true;
+}
+
+/**
+ * Calls `start` once, on the first cursor movement or scroll after the page has
+ * loaded, or 4 s later if there is none. Three.js never competes with the first paint.
+ * Returns a cleanup function.
+ */
+export function afterFirstPaint(start: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancel = () => {
+    clearTimeout(timer);
+    window.removeEventListener("load", arm);
+    window.removeEventListener("pointermove", run);
+    window.removeEventListener("scroll", run);
+  };
+  const run = () => {
+    cancel();
+    start();
+  };
+  const arm = () => {
+    window.addEventListener("pointermove", run, { passive: true });
+    window.addEventListener("scroll", run, { passive: true });
+    timer = setTimeout(run, 4000);
+  };
+  if (document.readyState === "complete") arm();
+  else window.addEventListener("load", arm, { once: true });
+  return cancel;
 }

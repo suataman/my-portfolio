@@ -18,9 +18,11 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 | `src/app/[locale]/[...rest]/page.tsx`, `not-found.tsx` | Catch-all → localized 404 |
 | `src/components/sections/*` | One component per home section + shared `Section` wrapper |
 | `src/components/*` | Navbar, Footer, CopyEmail, Pipeline (`flow` / `flow-compact` / `cascade`), Viewfinder (hero layers, parallax, 3D loading), icons |
-| `src/components/motion/*` | `ProjectStage` (pinned project scene), `BentoGrid` (staggered reveal + tile tilt), `KineticHeading` (SplitText h2) |
-| `src/components/three/*` | `GlassScene` (R3F slab, renders on demand), `glass-shader` (GLSL) |
+| `src/components/motion/*` | `ProjectStage` (pinned project scene + 3D models canvas), `BentoGrid` (staggered reveal + tile tilt), `KineticHeading` (SplitText h2) |
+| `src/components/three/*` | `SceneCanvas` (shared R3F root), `GlassScene` + `glass-shader` (hero slab, renders on demand), `ProjectModels` (one canvas for all projects; slug → model map), `models/*` (procedural models), `palette` (CSS tokens → 3D colors, follows the theme) |
 | `src/lib/gsap.ts`, `src/lib/can-run-3d.ts` | GSAP plugin registration + media queries; device gate checked before Three.js downloads |
+| `src/lib/stage.ts` | Shared clock of the project scene: GSAP writes `stage.time`, models read it via `phaseOf`; `HOLD`/`MOVE` timing |
+| `scripts/contours.mjs` | Generates `public/images/contours.svg` (page background map) |
 | `src/content/data.ts` | **All portfolio content**: `profile`, `featuredProjects`, `otherProjects`, `experience`, `skillGroups`, `education`, `certificates` |
 | `src/lib/github.ts` | `getRepoStars()` (GitHub API, 1h revalidate, `{}` on failure), `repoUrl()` |
 | `src/lib/theme.ts` | Pre-paint theme script, `toggleTheme`, `applyStoredTheme` |
@@ -40,12 +42,12 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - Pages call `setRequestLocale(locale)`; layout uses `generateStaticParams` + `hasLocale`.
 
 ## How to
-- **Add a project**: append to `featuredProjects` (also creates a detail page) or `otherProjects` in `src/content/data.ts`. Required: `slug, title, summary, context, tags, overview, highlights, pipeline`. Optional: `repo, image{src,alt,width,height}, metrics, links, note`. Images → `public/images/projects/`.
+- **Add a project**: append to `featuredProjects` (also creates a detail page) or `otherProjects` in `src/content/data.ts`. Required: `slug, title, summary, context, tags, overview, highlights, pipeline`. Optional: `repo, image{src,alt,width,height}, metrics, links, note`. Images → `public/images/projects/`. Optional 3D model: component in `three/models/`, add its slug to `MODELS` in `ProjectModels.tsx`; without one, desktop shows the caption with an empty model area.
 - **Add a certificate**: image → `public/certificates/`, append to `certificates` in `data.ts` (newest first). Fields: `id, title{en,tr}, issuer`, optional `date, image{src,width,height}, url` (verification link). Rendered as a list in `sections/Experience.tsx`; heading pluralizes automatically.
 - **New section**: component in `src/components/sections/`, wrap in `Section`, add to `[locale]/page.tsx`, strings in both message files.
 
 ## Styling
-- Dark obsidian glass with one accent, phosphor green (light theme: frosted). Material classes: `.glass`, `.glass-plate`. Colors = CSS vars in `src/app/globals.css` (`:root` light, `.dark`), mapped in `@theme inline` to tokens `bg, surface, line, fg, muted, accent, accent-ink, hud`. Use tokens, not raw colors.
+- "Blue-hour flight": petrol background, two colors with one job each: `hud` (mint) = what the machine sees (detection box, pipelines, 3D overlays), `accent` (amber) = what people act on (buttons, links, progress). Material classes: `.glass`, `.glass-plate`. Background: `.backdrop` (contour map + horizon glow, drifts with scroll only). Colors = CSS vars in `src/app/globals.css` (`:root` light, `.dark`), mapped in `@theme inline` to tokens `bg, surface, line, fg, muted, accent, accent-ink, hud, hud-ink`. Use tokens, not raw colors.
 - Dark mode: `.dark` class on `<html>`, default dark, persisted in `localStorage.theme`. `@custom-variant dark`.
 - Fonts: Archivo (`--font-sans`), JetBrains Mono (`--font-mono`) via `next/font`.
 
@@ -53,7 +55,9 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - Import GSAP only from `@/lib/gsap`. Animate `transform`/`opacity` only, inside `gsap.matchMedia` so reduced motion gets the static page.
 - Project scene: pinning is CSS `position: sticky` (`.stage-track`/`.stage-pin`), GSAP only scrubs. The Tailwind `stage:` variant and `STAGE_QUERY` must hold the same conditions. Mobile, short windows, reduced motion and no-JS get plain cards.
 - In a project panel, never transform the text column or an ancestor of `[data-title]`: its `::after` link covers the whole panel.
-- Three.js loads on the first cursor movement after page load (or after 4 s), desktop only; CSS `.glass-plate` is the fallback.
+- Three.js loads on the first cursor movement or scroll after page load (or after 4 s), desktop only (`afterFirstPaint`, `canRun3D`): hero first, project models 0.9 s later. CSS `.glass-plate` and the flat project visuals are the fallback.
+- `models:` Tailwind variant = the project scene while its 3D models are on screen. Models are procedural (no assets) and illustrative; never present them as results.
+- Scroll distance per project: `.stage-track` height in `globals.css` (150svh).
 - No ScrollSmoother (conflicts with native scroll and the sticky header), no framer-motion. Simple scroll effects use CSS `animation-timeline`.
 - `THREE.Clock` deprecation warning in the console comes from R3F itself; harmless.
 

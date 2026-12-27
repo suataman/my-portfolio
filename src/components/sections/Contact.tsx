@@ -10,7 +10,7 @@ export async function Contact() {
   const hero = await getTranslations("hero");
 
   return (
-    <section id="contact" className="border-t border-line">
+    <section id="contact">
       <div className="mx-auto max-w-6xl px-5 py-24 sm:px-8 md:py-32">
         <KineticHeading className="display max-w-[16ch] text-[clamp(2.2rem,7vw,5.6rem)] text-fg">
           {t("title")}

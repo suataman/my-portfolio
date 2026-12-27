@@ -1,20 +1,75 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { afterFirstPaint, canRun3D, SCENE_QUERY } from "@/lib/can-run-3d";
 import { gsap, SplitText, STAGE_QUERY, useGSAP } from "@/lib/gsap";
+import { HOLD, MOVE, stage } from "@/lib/stage";
+import type { Area } from "../three/ProjectModels";
 
-/** Each panel rests for HOLD, then the camera moves on to the next for the remainder of the unit. */
-const HOLD = 0.4;
-const MOVE = 1 - HOLD;
+const ProjectModels = dynamic(() => import("../three/ProjectModels"), { ssr: false });
 
 /**
  * Pinned scrollytelling for the featured projects. Pinning itself is CSS
  * (`position: sticky`, see `.stage-track`), so the page height is right from
- * the first paint; GSAP only scrubs the hand-over between panels.
+ * the first paint; GSAP only scrubs the hand-over between panels. On capable
+ * desktops one canvas behind the text shows a 3D model per project, driven by
+ * the same timeline; everyone else keeps the flat visuals.
  */
-export function ProjectStage({ count, children }: { count: number; children: React.ReactNode }) {
+export function ProjectStage({ slugs, children }: { slugs: string[]; children: React.ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
+  const slot = useRef<HTMLDivElement>(null);
   const [fontsReady, setFontsReady] = useState(false);
+  const [models, setModels] = useState<"off" | "loading" | "ready">("off");
+  const [area, setArea] = useState<Area | null>(null);
+  const [live, setLive] = useState(false);
+  const onReady = useCallback(() => setModels("ready"), []);
+  const onLost = useCallback(() => setModels("off"), []);
+
+  // Loads while the reader is still near the top, so nothing compiles mid-scroll; renders only while visible
+  useEffect(() => {
+    const el = root.current;
+    const box = slot.current;
+    if (!el || !box) return;
+
+    const measure = () => {
+      const pin = box.parentElement!;
+      const { left, top, width, height } = box.getBoundingClientRect();
+      const page = document.documentElement.clientWidth;
+      const canvasW = window.innerWidth;
+      setArea({
+        x: left + (canvasW - page) / 2,
+        y: top - pin.getBoundingClientRect().top,
+        w: width,
+        h: height,
+        canvasW,
+        canvasH: pin.clientHeight,
+      });
+    };
+    const resize = new ResizeObserver(measure);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const cancel = afterFirstPaint(() => {
+      if (!window.matchMedia(STAGE_QUERY).matches || !canRun3D()) return;
+      // the hero's scene goes first
+      timer = setTimeout(() => {
+        resize.observe(box);
+        setModels("loading");
+      }, 900);
+    });
+    const onScreen = new IntersectionObserver(([entry]) => setLive(entry.isIntersecting));
+    onScreen.observe(el);
+
+    const queries = [STAGE_QUERY, SCENE_QUERY].map((q) => window.matchMedia(q));
+    const onChange = () => queries.some((q) => !q.matches) && setModels("off");
+    queries.forEach((q) => q.addEventListener("change", onChange));
+    return () => {
+      cancel();
+      clearTimeout(timer);
+      onScreen.disconnect();
+      resize.disconnect();
+      queries.forEach((q) => q.removeEventListener("change", onChange));
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -47,8 +102,9 @@ export function ProjectStage({ count, children }: { count: number; children: Rea
 
         const tl = gsap.timeline({
           defaults: { ease: "none", immediateRender: false },
-          scrollTrigger: { trigger: el, start: "top 64px", end: "bottom bottom", scrub: 0.35 },
+          scrollTrigger: { trigger: el, start: "top 64px", end: "bottom bottom", scrub: 0.8 },
           onUpdate: () => {
+            stage.time = tl.time();
             const index = Math.min(panels.length - 1, Math.floor(tl.time() + 0.3));
             if (index !== active) activate(index);
           },
@@ -92,6 +148,7 @@ export function ProjectStage({ count, children }: { count: number; children: Rea
         return () => {
           el.removeEventListener("focusin", onFocus);
           activate(0);
+          stage.time = 0;
         };
       });
     },
@@ -99,12 +156,29 @@ export function ProjectStage({ count, children }: { count: number; children: Rea
   );
 
   return (
-    <div ref={root} className="stage-track" style={{ "--panels": count } as React.CSSProperties}>
+    <div
+      ref={root}
+      className="stage-track"
+      data-models={models === "ready" ? "on" : undefined}
+      style={{ "--panels": slugs.length } as React.CSSProperties}
+    >
       <div className="stage-pin space-y-6 stage:space-y-0">
+        {/* where the models go: the right half, above the captions */}
+        <div ref={slot} aria-hidden="true" className="pointer-events-none absolute top-4 right-0 bottom-36 hidden w-[calc(50%-1.5rem)] stage:block" />
+        {models !== "off" && area && (
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-y-0 left-1/2 w-screen -translate-x-1/2 transition-opacity duration-700 ${
+              models === "ready" ? "" : "opacity-0"
+            }`}
+          >
+            <ProjectModels slugs={slugs} area={area} live={live} onReady={onReady} onLost={onLost} />
+          </div>
+        )}
         {children}
         <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-7 hidden flex-col justify-center gap-2 stage:flex">
-          {Array.from({ length: count }, (_, i) => (
-            <span key={i} className="relative h-12 w-0.5 overflow-hidden rounded-full bg-line">
+          {slugs.map((slug) => (
+            <span key={slug} className="relative h-12 w-0.5 overflow-hidden rounded-full bg-line">
               <span data-tick className="absolute inset-0 origin-top scale-y-0 bg-accent" />
             </span>
           ))}

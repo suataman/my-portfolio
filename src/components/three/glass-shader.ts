@@ -1,4 +1,4 @@
-/** Obsidian glass: conchoidal ripples bend a HUD grid and catch a light that follows the cursor. */
+/** Volcanic glass: conchoidal ripples bend a HUD grid and catch a warm horizon light that follows the cursor. */
 export const vertexShader = /* glsl */ `
 varying vec3 vNormalV;
 varying vec3 vPosV;
@@ -20,8 +20,8 @@ precision highp float;
 
 uniform vec3 uBg;
 uniform vec3 uSurface;
-uniform vec3 uAccent;
-uniform vec3 uSpec;
+uniform vec3 uHud;
+uniform vec3 uWarm;
 uniform vec2 uLight;
 
 varying vec3 vNormalV;
@@ -77,14 +77,14 @@ void main() {
   float gridB = grid(vP + bend * 1.12);
 
   vec3 col = mix(uBg, uSurface, 0.55 + 0.35 * (vP.y / 1.25) * vFront);
-  col = mix(col, uAccent, (0.10 + 0.42 * near) * gridA * vFront);
-  col = mix(col, uSpec, (0.02 + 0.16 * near) * gridB * (1.0 - gridA) * vFront);
-  col = mix(col, uAccent, pow(facing, 14.0) * 0.24);
-  col = mix(col, uSpec, pow(facing, 120.0) * 0.42);
+  col = mix(col, uHud, (0.10 + 0.42 * near) * gridA * vFront);
+  col = mix(col, uWarm, (0.02 + 0.22 * near) * gridB * (1.0 - gridA) * vFront);
+  col = mix(col, uWarm, pow(facing, 14.0) * 0.26);
+  col = mix(col, mix(uWarm, vec3(1.0), 0.55), pow(facing, 120.0) * 0.5);
 
   // Beveled rim
   float rim = pow(1.0 - max(dot(normalize(vNormalV), V), 0.0), 1.6);
-  col = mix(col, uAccent, clamp(0.12 + rim * (0.5 + 1.2 * near), 0.0, 0.9) * (1.0 - vFront));
+  col = mix(col, mix(uHud, uWarm, near), clamp(0.12 + rim * (0.5 + 1.2 * near), 0.0, 0.9) * (1.0 - vFront));
 
   // Dither, so the dark gradients do not band
   col += (hash(gl_FragCoord.xy) - 0.5) / 160.0;
