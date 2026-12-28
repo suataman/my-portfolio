@@ -99,19 +99,18 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 ## Status / open items
 - `CLAUDE.md` stays in the repo (user decided 2026-11-26); commit its updates normally.
 - `Co-Authored-By: Claude` trailer stays on commits, past and future (user decided 2026-11-26). No history rewrite.
-- **Redesign is NOT live.** It is on branch `redesign/obsidian-motion`; `main` and umutsuataman.dev still have the old design (and an older version of this file). Work on the branch.
+- Redesign (branch `redesign/obsidian-motion`) merged into `main` on 2026-12-28; pushing `main` puts it live. New work: a new branch from `main`.
   - Done, pushed and checked on the Vercel preview (2026-12-27): 3D project models, new palette and background, slower transitions, text animations, new hero/skills/web sections. Spec and history: `docs/superpowers/specs/2026-12-27-obsidian-motion-design.md`.
   - 2026-12-28: real 3D models, footer credits, drone made the clear subject, canvas width fixed on window resize. Committed on the branch. Checked locally: both themes, 1536×643 / 1280×800 / 1920×1080, 390px, reduced motion, no-JS, keyboard Tab, clicks EN/TR.
   - 2026-12-28, round 2: cute heart drawn in code (`heart.glb` and its credit removed), scan transition between models, new About, More on GitHub and Experience route. Checked locally with `next start` and headless Chrome; lint and build pass.
-  - **Next step: ask the user whether to merge into `main`.** They have not said yes. On yes: merge locally, the user pushes, then verify the live site in both languages.
-  - Preview: https://my-portfolio-git-redesign-obsidian-motion-suatamans-projects.vercel.app/tr
+  - **Next step:** after the push, verify umutsuataman.dev in both languages.
   - Still untested: Safari, Firefox, a real phone.
   - Known: a one-time hitch of about 0.15 s while the 3D loads. Local Lighthouse (median of 3): mobile 86, desktop 99, accessibility 100; mobile LCP 4050 ms, same as the old design (4088).
 - Keep the user's wording: never delete or rewrite existing texts, project descriptions or links, and never add invented data. The 3D models are illustrations (real third-party models since 2026-12-28, credited in the footer).
 - Only `uav-detection-tracking` has an image; the other 3 featured projects show their pipeline/metrics wherever the 3D models don't run.
 - No Turkish CV (both PDFs English).
 
-_Last session: 2026-12-28 — round 2 (heart, scan transition, About/GitHub/Experience) on `redesign/obsidian-motion`. Still untested: Safari, Firefox, a real phone. GSAP and Three.js skills are installed in the user's `~/.claude/skills` (`gsap-*`, `threejs-*`)._
+_Last session: 2026-12-28 — round 2 (heart, scan transition, About/GitHub/Experience) and merge into `main`. Still untested: Safari, Firefox, a real phone. GSAP and Three.js skills are installed in the user's `~/.claude/skills` (`gsap-*`, `threejs-*`)._
 
 ## Session rule
 When structure, conventions or the open items above change, **update this file in the same task** so the next session can start without scanning.
