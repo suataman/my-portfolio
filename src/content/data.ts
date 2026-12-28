@@ -413,12 +413,6 @@ export const modelCredits = {
       author: "yanix",
       authorUrl: "https://sketchfab.com/yanix",
     },
-    {
-      title: "human heart",
-      url: "https://sketchfab.com/3d-models/human-heart-9e1462d44d034db694d6ba148dd77751",
-      author: "sv1nks",
-      authorUrl: "https://sketchfab.com/sv1nks",
-    },
   ],
   terrainUrl: "https://registry.opendata.aws/terrain-tiles",
 };

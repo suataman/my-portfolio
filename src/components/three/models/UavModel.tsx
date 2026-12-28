@@ -66,7 +66,7 @@ export function DetectionBox({ color }: { color: string }) {
 }
 
 /** Project 1: a fixed-wing UAV in level flight, held by a detection box that trails it slightly. */
-export function UavModel({ index, count, palette }: ModelProps) {
+export function UavModel({ index, palette }: ModelProps) {
   const fuselage = useMemo(() => fuselageGeometry(), []);
   const wing = useMemo(() => surfaceGeometry(WING, 0.026), []);
   const tail = useMemo(() => surfaceGeometry(TAIL, 0.018), []);
@@ -75,23 +75,20 @@ export function UavModel({ index, count, palette }: ModelProps) {
   const prop = useRef<Group>(null);
   const lock = useRef<Group>(null);
 
-  const ref = useModel({ index, count }, (group, { exit }, t, delta, { pointer }) => {
+  const ref = useModel({ index }, (_, __, t, delta, { pointer }) => {
     if (!craft.current || !prop.current || !lock.current) return;
-    // Leaves by banking past the camera, over the reader's left shoulder
-    group.position.set(-exit * 5.5, exit * 1.1, exit * 5.2);
     const x = Math.sin(t * 0.55) * 0.1;
     const y = Math.sin(t * 0.8 + 1) * 0.07;
     craft.current.position.set(x, y, 0);
     craft.current.rotation.set(
-      0.3 + Math.sin(t * 0.55 + 0.6) * 0.07 + exit * 0.9 - pointer.y * 0.08,
-      Math.PI + 0.62 + pointer.x * 0.14 - exit * 0.35,
+      0.3 + Math.sin(t * 0.55 + 0.6) * 0.07 - pointer.y * 0.08,
+      Math.PI + 0.62 + pointer.x * 0.14,
       0.1 + Math.sin(t * 0.8) * 0.025,
     );
     prop.current.rotation.x += delta * 26;
     // The tracker follows with a small lag
     lock.current.position.x = MathUtils.damp(lock.current.position.x, x, 2.2, delta);
     lock.current.position.y = MathUtils.damp(lock.current.position.y, y, 2.2, delta);
-    lock.current.scale.setScalar(1 + exit * 0.8);
   });
 
   return (

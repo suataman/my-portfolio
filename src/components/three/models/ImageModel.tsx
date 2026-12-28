@@ -98,31 +98,30 @@ export function CropMarks({ color }: { color: string }) {
 }
 
 /** Project 4: one photo and the four operations of the app: crop, rotate, flip, resize. */
-export function ImageModel({ index, count, palette }: ModelProps) {
+export function ImageModel({ index, palette }: ModelProps) {
   const map = useMemo(() => photo(), []);
   const crop = useRef<Group>(null);
   const rotated = useRef<Group>(null);
   const flipped = useRef<Group>(null);
   const resized = useRef<Group>(null);
 
-  const ref = useModel({ index, count }, (group, { enter, exit, rest }, t, _, { pointer }) => {
+  const ref = useModel({ index }, (group, rest, t, _, { pointer }) => {
     if (!crop.current || !rotated.current || !flipped.current || !resized.current) return;
-    const open = enter * (1 - exit);
     const ease = (from: number, to: number) => {
       const k = Math.min(1, Math.max(0, (rest - from) / (to - from)));
       return k * k * (3 - 2 * k);
     };
     group.scale.setScalar(1.12);
-    group.position.set(-0.3, (1 - enter) * -0.6 + 0.1, (1 - enter) * -6);
-    group.rotation.set(0.12 - pointer.y * 0.07, -0.5 - (1 - enter) * 1.1 + pointer.x * 0.14, 0);
+    group.position.set(-0.3, 0.1, 0);
+    group.rotation.set(0.12 - pointer.y * 0.07, -0.5 + pointer.x * 0.14, 0);
     const float = (k: number) => Math.sin(t * 0.8 + k) * 0.025;
     // Each copy slides out of the original, already transformed
-    crop.current.position.set(0.36 + open * 0.62, 0.13 + open * 0.52 + float(0), open * 0.62);
-    rotated.current.position.set(open * 1.5, open * -0.42 + float(1.4), open * 0.72);
+    crop.current.position.set(0.98, 0.65 + float(0), 0.62);
+    rotated.current.position.set(1.5, -0.42 + float(1.4), 0.72);
     rotated.current.rotation.z = -ease(0, 0.5) * (Math.PI / 2);
-    flipped.current.position.set(open * -0.72, open * -0.72 + float(2.6), open * 0.8);
+    flipped.current.position.set(-0.72, -0.72 + float(2.6), 0.8);
     flipped.current.rotation.y = ease(0.05, 0.6) * Math.PI;
-    resized.current.position.set(open * 0.42, open * -0.86 + float(4), open * 1.25);
+    resized.current.position.set(0.42, -0.86 + float(4), 1.25);
     resized.current.scale.setScalar(1 - ease(0.1, 0.6) * 0.42);
   });
 

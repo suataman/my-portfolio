@@ -1,103 +1,130 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
-import { Color, Object3D, SphereGeometry, Vector3, type InstancedMesh, type Mesh } from "three";
-import { seeded, useModel, type ModelProps } from "./shared";
-
-/** One bead per patient in the dataset (see `overview` in data.ts). */
-const PATIENTS = 270;
-const SIZE = 1.12;
-
-/** Distance from the center to the heart surface along a unit direction (y up). */
-function heartRadius({ x, y, z }: Vector3) {
-  let lo = 0;
-  let hi = 2;
-  for (let i = 0; i < 24; i++) {
-    const r = (lo + hi) / 2;
-    const [a, b, c] = [x * r, z * r, y * r];
-    const f = (a * a + 2.25 * b * b + c * c - 1) ** 3 - a * a * c ** 3 - 0.1125 * b * b * c ** 3;
-    if (f < 0) lo = r;
-    else hi = r;
-  }
-  return lo;
-}
-
-function coreGeometry() {
-  const geometry = new SphereGeometry(1, 72, 54);
-  const position = geometry.attributes.position;
-  const v = new Vector3();
-  for (let i = 0; i < position.count; i++) {
-    v.fromBufferAttribute(position, i).normalize();
-    v.multiplyScalar(heartRadius(v) * SIZE * 0.94);
-    position.setXYZ(i, v.x, v.y, v.z);
-  }
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-/** Beads spread evenly over the surface, plus where each one flies in from. */
-function beads() {
-  return Array.from({ length: PATIENTS }, (_, i) => {
-    const y = 1 - ((i + 0.5) / PATIENTS) * 2;
-    const ring = Math.sqrt(1 - y * y);
-    const angle = i * Math.PI * (3 - Math.sqrt(5));
-    const dir = new Vector3(Math.cos(angle) * ring, y, Math.sin(angle) * ring);
-    return {
-      home: dir.clone().multiplyScalar(heartRadius(dir) * SIZE),
-      away: dir.clone().multiplyScalar(2.6 + seeded(i) * 2.4),
-      delay: seeded(i + 500) * 0.4,
-      size: 0.86 + seeded(i + 900) * 0.28,
-    };
-  });
-}
+import { useEffect, useMemo, useRef } from "react";
+import {
+  CatmullRomCurve3,
+  Color,
+  Float32BufferAttribute,
+  SphereGeometry,
+  TubeGeometry,
+  Vector3,
+  type Group,
+  type WebGLProgramParametersWithUniforms,
+} from "three";
+import { ContactShadow } from "./ContactShadow";
+import { useModel, type ModelProps } from "./shared";
 
 /** Two quick beats, then a rest. */
-export const beat = (t: number) => {
+const beat = (t: number) => {
   const p = (t * 0.85) % 1;
   return Math.exp(-(((p - 0.12) / 0.06) ** 2)) + 0.6 * Math.exp(-(((p - 0.34) / 0.07) ** 2));
 };
 
-const dummy = new Object3D();
+/**
+ * The shape: a ball whose sides are lifted into two lobes, which leaves a soft
+ * notch above and a soft point below. One smooth mapping, so there is no seam.
+ */
+function shape({ x, y, z }: Vector3, out: Vector3) {
+  const lift = 0.76 * (x * x + 0.028) ** 0.25;
+  return out.set(x * 1.02, 0.84 * y + lift - 0.4, z * 0.74 * (0.9 + 0.1 * y)).multiplyScalar(0.84);
+}
 
-/** Project 2: a heart assembled from 270 beads, one per patient. */
-export function HeartModel({ index, count, palette }: ModelProps) {
-  const core = useMemo(() => coreGeometry(), []);
-  const patients = useMemo(() => beads(), []);
-  const mesh = useRef<InstancedMesh>(null);
-  const coreMesh = useRef<Mesh>(null);
+/** The mapped sphere with exact normals and a warm top-to-tip gradient. */
+function heartGeometry() {
+  const geometry = new SphereGeometry(1, 128, 96);
+  const position = geometry.attributes.position;
+  const normal = geometry.attributes.normal;
+  const colors: number[] = [];
+  const [deep, coral, mix] = [new Color("#c81f3a"), new Color("#ff6a58"), new Color()];
+  const [v, t1, t2, a, b, du, dv] = Array.from({ length: 7 }, () => new Vector3());
+  const e = 0.001;
+  const step = (tangent: Vector3, sign: number, out: Vector3) =>
+    shape(out.copy(v).addScaledVector(tangent, sign * e).normalize(), out);
+  for (let i = 0; i < position.count; i++) {
+    v.fromBufferAttribute(position, i).normalize();
+    t1.set(0, 0, 1).cross(v);
+    if (t1.lengthSq() < 1e-6) t1.set(1, 0, 0);
+    t1.normalize();
+    t2.crossVectors(v, t1);
+    du.subVectors(step(t1, 1, a), step(t1, -1, b));
+    dv.subVectors(step(t2, 1, a), step(t2, -1, b));
+    du.cross(dv).normalize();
+    normal.setXYZ(i, du.x, du.y, du.z);
+    shape(v, a);
+    position.setXYZ(i, a.x, a.y, a.z);
+    mix.lerpColors(deep, coral, Math.min(1, Math.max(0, (a.y + 0.55 + a.x * 0.25) / 1.15)));
+    colors.push(mix.r, mix.g, mix.b);
+  }
+  geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  return geometry;
+}
 
-  useLayoutEffect(() => {
-    const [a, b] = palette.dark ? ["#c8452f", "#ffab78"] : ["#b23a22", "#f08a5c"];
-    const [from, to, mix] = [new Color(a), new Color(b), new Color()];
-    patients.forEach((_, i) => mesh.current!.setColorAt(i, mix.lerpColors(from, to, seeded(i + 1300) ** 1.6)));
-    mesh.current!.instanceColor!.needsUpdate = true;
-  }, [palette, patients]);
+/** A warm glow along the silhouette, as light would bleed through candy. */
+function addGlow(shader: WebGLProgramParametersWithUniforms) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <emissivemap_fragment>",
+    `#include <emissivemap_fragment>
+    totalEmissiveRadiance += vec3(1.0, 0.36, 0.3) * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * 0.45;
+    totalEmissiveRadiance += diffuseColor.rgb * 0.07;`,
+  );
+}
 
-  const ref = useModel({ index, count }, (group, { enter, exit }, t, _, { pointer }) => {
-    if (!mesh.current || !coreMesh.current) return;
-    const gather = enter * (1 - exit);
-    const pulse = beat(t) * 0.035 * gather;
-    group.rotation.set(-0.06 - pointer.y * 0.1, -0.24 + Math.sin(t * 0.35) * 0.16 + pointer.x * 0.2 + (1 - enter) * 1.6 - exit * 1.4, 0);
-    coreMesh.current.scale.setScalar(Math.max(0.001, gather ** 2 * (1 + pulse)));
-    patients.forEach((p, i) => {
-      const k = Math.min(1, Math.max(0, (gather - p.delay * (1 - gather)) / 1));
-      dummy.position.lerpVectors(p.away, p.home, k).multiplyScalar(1 + pulse);
-      dummy.scale.setScalar(p.size * (0.25 + 0.75 * k) * (1 + pulse * 3) * Math.min(1, gather * 5));
-      dummy.updateMatrix();
-      mesh.current!.setMatrixAt(i, dummy.matrix);
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
+/** A ring around the heart that carries one pulse, like a heartbeat in orbit. */
+function orbitGeometry() {
+  const radius = 1.3;
+  /* [angle from the front, height] of the blip */
+  const blip = [[-0.5, 0], [-0.3, 0], [-0.22, 0.09], [-0.12, -0.11], [0, 0.34], [0.12, -0.2], [0.22, 0.04], [0.32, 0]];
+  const points = blip.map(([a, h]) => new Vector3(Math.sin(a) * radius, h, Math.cos(a) * radius));
+  const from = blip.at(-1)![0];
+  const to = blip[0][0] + Math.PI * 2;
+  for (let i = 1; i < 40; i++) {
+    const a = from + ((to - from) * i) / 40;
+    points.push(new Vector3(Math.sin(a) * radius, 0, Math.cos(a) * radius));
+  }
+  return new TubeGeometry(new CatmullRomCurve3(points, true, "catmullrom", 0.15), 420, 0.014, 8, true);
+}
+
+/** Project 2: a plump, glossy heart that beats, circled by a pulse line. */
+export function HeartModel({ index, palette }: ModelProps) {
+  const body = useMemo(() => heartGeometry(), []);
+  const orbit = useMemo(() => orbitGeometry(), []);
+  useEffect(() => () => [body, orbit].forEach((g) => g.dispose()), [body, orbit]);
+  const heart = useRef<Group>(null);
+  const ring = useRef<Group>(null);
+
+  const ref = useModel({ index }, (_, __, t, ___, { pointer }) => {
+    if (!heart.current || !ring.current) return;
+    const pulse = beat(t);
+    heart.current.rotation.set(0.05 - pointer.y * 0.12, -0.28 + Math.sin(t * 0.35) * 0.22 + pointer.x * 0.24, 0.07);
+    // squash and stretch: the beat swells it wider than it grows tall
+    heart.current.scale.set(1.45 * (1 + pulse * 0.06), 1.45 * (1 + pulse * 0.045), 1.45 * (1 + pulse * 0.06));
+    heart.current.position.y = 0.08 + Math.sin(t * 0.9) * 0.025;
+    // the blip sways across the front
+    ring.current.rotation.y = Math.sin(t * 0.45) * 0.7;
   });
 
   return (
     <group ref={ref}>
-      <mesh ref={coreMesh} geometry={core}>
-        <meshStandardMaterial color={palette.dark ? "#4a1a18" : "#8c2f1e"} roughness={0.8} />
-      </mesh>
-      <instancedMesh ref={mesh} args={[undefined, undefined, PATIENTS]} frustumCulled={false}>
-        <sphereGeometry args={[0.118, 20, 14]} />
-        <meshStandardMaterial roughness={0.38} />
-      </instancedMesh>
+      <group ref={heart}>
+        <mesh geometry={body}>
+          <meshPhysicalMaterial
+            vertexColors
+            roughness={0.34}
+            clearcoat={1}
+            clearcoatRoughness={0.26}
+            envMapIntensity={0.9}
+            onBeforeCompile={addGlow}
+          />
+        </mesh>
+      </group>
+      <group rotation={[0.26, 0, -0.14]} position-y={-0.06}>
+        <group ref={ring}>
+          <mesh geometry={orbit}>
+            <meshBasicMaterial color={palette.dark ? palette.hud : "#12a983"} toneMapped={false} />
+          </mesh>
+        </group>
+      </group>
+      <ContactShadow position={[0, -1.28, 0]} width={2.3} depth={1.2} opacity={palette.dark ? 0.6 : 0.24} />
     </group>
   );
 }

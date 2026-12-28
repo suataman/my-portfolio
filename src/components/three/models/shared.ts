@@ -2,29 +2,39 @@
 
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import type { Group } from "three";
-import { phaseOf, stage } from "@/lib/stage";
+import { MathUtils, type Group } from "three";
+import { scan, stage } from "@/lib/stage";
 import type { Palette } from "../palette";
 
-export type ModelProps = { index: number; count: number; palette: Palette };
-export type Phase = ReturnType<typeof phaseOf>;
+export type ModelProps = { index: number; palette: Palette };
 
 /** Light ceramic shell and dark trim, shared by every model so they read as one set. */
 export const SHELL = "#d9e4e6";
 export const TRIM = "#27424f";
 
-/** Runs `animate` only while the project is on stage and hides the model otherwise. */
+/** How fast `rest` catches up with the scroll: settled in about 0.2 s. */
+const FOLLOW = 18;
+
+/** Animates a model while it is on stage, in the sweep or at rest. */
 export function useModel(
-  { index, count }: Pick<ModelProps, "index" | "count">,
-  animate: (group: Group, phase: Phase, elapsed: number, delta: number, input: typeof stage) => void,
+  { index }: Pick<ModelProps, "index">,
+  animate: (group: Group, rest: number, elapsed: number, delta: number, input: typeof stage) => void,
 ) {
   const ref = useRef<Group>(null);
+  const rest = useRef(0.5);
+  const onStage = useRef(false);
   useFrame((_, delta) => {
     const group = ref.current;
-    if (!group) return;
-    const phase = phaseOf(index, count, stage.time);
-    group.visible = phase.visible;
-    if (phase.visible) animate(group, phase, stage.elapsed, Math.min(delta, 1 / 30), stage);
+    if (!group || (scan.to !== index && !(scan.from === index && scan.p < 1))) {
+      onStage.current = false;
+      return;
+    }
+    // follows the scroll while its panel is the current one, and holds where it was otherwise
+    if (stage.index === index) {
+      rest.current = onStage.current ? MathUtils.damp(rest.current, stage.rest, FOLLOW, Math.min(delta, 0.1)) : stage.rest;
+    }
+    onStage.current = true;
+    animate(group, rest.current, stage.elapsed, Math.min(delta, 1 / 30), stage);
   });
   return ref;
 }

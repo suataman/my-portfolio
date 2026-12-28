@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { extend, useFrame, useThree } from "@react-three/fiber";
-import { stage } from "@/lib/stage";
+import { advanceScan, ease, scan, stage } from "@/lib/stage";
 import {
   BoxGeometry,
   ConeGeometry,
@@ -15,6 +15,7 @@ import {
   MathUtils,
   Mesh,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   NeutralToneMapping,
   PlaneGeometry,
@@ -28,11 +29,10 @@ import {
   type WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { loadCamera, loadDrone, loadHeart, loadTerrain, loadUav, type Asset } from "./load-models";
+import { loadCamera, loadDrone, loadTerrain, loadUav, type Asset } from "./load-models";
 import { CameraScene } from "./models/CameraScene";
 import { DroneScene } from "./models/DroneScene";
 import { HeartModel } from "./models/HeartModel";
-import { HeartScene } from "./models/HeartScene";
 import { ImageModel } from "./models/ImageModel";
 import type { ModelProps } from "./models/shared";
 import { TerrainModel } from "./models/TerrainModel";
@@ -51,19 +51,20 @@ extend({
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   SphereGeometry,
 });
 
 /**
- * Project slug → model. `load` fetches the files; if it fails, `Fallback` (drawn
- * in code) takes its place. A featured project without an entry shows its caption
- * and an empty model area.
+ * Project slug → model. `Drawn` is built in code. `load` fetches files for a
+ * richer one; if it fails, `Drawn` takes its place. A featured project without an
+ * entry shows its caption and an empty model area.
  */
 type Entry = {
-  load: () => Promise<Asset<React.ComponentType<ModelProps>>>;
-  Fallback: React.ComponentType<ModelProps>;
+  load?: () => Promise<Asset<React.ComponentType<ModelProps>>>;
+  Drawn: React.ComponentType<ModelProps>;
 };
 
 /** Binds a loaded asset to the scene that shows it. */
@@ -92,10 +93,10 @@ async function droneScene(): Promise<Asset<React.ComponentType<ModelProps>>> {
 }
 
 const MODELS: Record<string, Entry> = {
-  "uav-detection-tracking": { load: () => scene(loadUav(), UavScene), Fallback: UavModel },
-  "heart-disease-prediction": { load: () => scene(loadHeart(), HeartScene), Fallback: HeartModel },
-  "gps-free-autonomous-flight": { load: droneScene, Fallback: TerrainModel },
-  "image-processor-webapp": { load: () => scene(loadCamera(), CameraScene), Fallback: ImageModel },
+  "uav-detection-tracking": { load: () => scene(loadUav(), UavScene), Drawn: UavModel },
+  "heart-disease-prediction": { Drawn: HeartModel },
+  "gps-free-autonomous-flight": { load: droneScene, Drawn: TerrainModel },
+  "image-processor-webapp": { load: () => scene(loadCamera(), CameraScene), Drawn: ImageModel },
 };
 
 type Loaded = Record<string, React.ComponentType<ModelProps>>;
@@ -110,14 +111,16 @@ function useModels(slugs: string[]) {
     const found = key.split(",").filter((slug) => MODELS[slug]);
     void Promise.all(
       found.map(async (slug) => {
+        const { load, Drawn } = MODELS[slug];
+        if (!load) return [slug, Drawn] as const;
         try {
-          const asset = await MODELS[slug].load();
+          const asset = await load();
           if (alive) disposers.push(asset.dispose);
           else asset.dispose();
           return [slug, asset.value] as const;
         } catch (error) {
           console.warn(`3D model of ${slug} not loaded`, error);
-          return [slug, MODELS[slug].Fallback] as const;
+          return [slug, Drawn] as const;
         }
       }),
     ).then((entries) => alive && setModels(Object.fromEntries(entries)));
@@ -202,27 +205,29 @@ export type Area = { x: number; y: number; w: number; h: number; canvasW: number
 
 type Props = { slugs: string[]; area: Area; live: boolean; onReady: () => void; onLost: () => void };
 
-/** How fast the model clock catches up with the scroll: settled in about 0.2 s. */
-const FOLLOW = 18;
+/** How far a model turns and recedes while it is on the other side of the line. */
+const TURN = 0.55;
+const DEPTH = 1.8;
 
 /**
- * Advances the shared clock and the smoothed cursor position (-1..1). Must stay
- * before the models, so they read this frame's values. Own `elapsed` time,
- * because R3F restarts its clock whenever the canvas pauses and resumes.
+ * Advances the scan and the smoothed cursor position (-1..1). Must stay before
+ * the models, so they read this frame's values. Own `elapsed` time, because R3F
+ * restarts its clock whenever the canvas pauses and resumes.
  */
-function Clock() {
+function Clock({ ready }: { ready: boolean }) {
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
       target.x = (e.clientX / window.innerWidth) * 2 - 1;
       target.y = 1 - (e.clientY / window.innerHeight) * 2;
     };
     window.addEventListener("pointermove", onMove, { passive: true });
+    // a new canvas starts with an empty stage, so the first model is scanned in
+    Object.assign(scan, { from: -1, to: -1, p: 1 });
     return () => window.removeEventListener("pointermove", onMove);
   }, []);
   useFrame((_, delta) => {
     stage.elapsed += Math.min(delta, 1 / 30);
-    stage.time = MathUtils.damp(stage.time, stage.target, FOLLOW, Math.min(delta, 0.1));
-    if (Math.abs(stage.time - stage.target) < 0.002) stage.time = stage.target;
+    if (ready) advanceScan(Math.min(delta, 1 / 20));
     stage.pointer.x = MathUtils.damp(stage.pointer.x, target.x, 3, delta);
     stage.pointer.y = MathUtils.damp(stage.pointer.y, target.y, 3, delta);
   });
@@ -230,7 +235,66 @@ function Clock() {
 }
 const target = { x: 0, y: 0 };
 
-/** Keeps the models hidden until their shaders are compiled off the main thread, so scrolling never stalls. */
+/**
+ * Draws the frame. During a sweep the canvas is split at the line: each side is a
+ * scissored pass with only its own model, so every part of a scene is cut alike
+ * and no material has to change.
+ */
+function Sweep({ modelsRef, lineRef }: { modelsRef: React.RefObject<(Group | null)[]>; lineRef: React.RefObject<HTMLDivElement | null> }) {
+  useFrame(({ gl, scene, camera, size }) => {
+    const { from, to, p, dir } = scan;
+    const sweeping = p < 1;
+    const e = ease(p);
+    const show = (index: number) => modelsRef.current.forEach((group, i) => group && (group.visible = i === index));
+    // `away` 0→1: how far from its resting pose
+    const pose = (index: number, away: number, side: number) => {
+      const group = modelsRef.current[index];
+      if (!group) return;
+      group.rotation.y = side * away * TURN;
+      group.position.z = -away * DEPTH;
+    };
+    pose(to, 1 - e, dir);
+    if (sweeping) pose(from, e, -dir);
+
+    // height of the line above the bottom edge
+    const y = Math.round((dir > 0 ? e : 1 - e) * size.height);
+    const bar = lineRef.current;
+    if (bar) {
+      bar.style.opacity = String(sweeping ? Math.min(1, p * 7, (1 - p) * 7) : 0);
+      bar.style.transform = `translateY(${size.height - y}px)`;
+      // the glow trails behind the line, on the side already scanned
+      bar.style.setProperty("--trail", String(dir));
+    }
+
+    if (!sweeping) {
+      show(to);
+      gl.render(scene, camera);
+      return;
+    }
+    const below = [0, y] as const;
+    const above = [y, size.height - y] as const;
+    gl.autoClear = false;
+    gl.clear();
+    gl.setScissorTest(true);
+    for (const [index, [bottom, height]] of [
+      [to, dir > 0 ? below : above],
+      [from, dir > 0 ? above : below],
+    ] as const) {
+      if (index < 0 || height <= 0) continue;
+      show(index);
+      gl.setScissor(0, bottom, size.width, height);
+      gl.render(scene, camera);
+    }
+    gl.setScissorTest(false);
+    gl.autoClear = true;
+  }, 1);
+  return null;
+}
+
+/**
+ * Keeps the models hidden until their shaders are compiled off the main thread,
+ * then uploads textures and geometry one per frame, so no sweep ever stalls.
+ */
 function Warmup({ onReady, children }: { onReady: () => void; children: React.ReactNode }) {
   const group = useRef<Group>(null);
   const get = useThree((state) => state.get);
@@ -238,7 +302,6 @@ function Warmup({ onReady, children }: { onReady: () => void; children: React.Re
     let alive = true;
     const { gl, scene, camera, invalidate } = get();
     gl.compileAsync(scene, camera).then(async () => {
-      // one texture upload per frame, so no model stalls the first time it scrolls in
       const textures = new Set<Texture>();
       scene.traverse((object) => {
         const { material } = object as Mesh;
@@ -249,6 +312,22 @@ function Warmup({ onReady, children }: { onReady: () => void; children: React.Re
         gl.initTexture(texture);
         await new Promise(requestAnimationFrame);
       }
+      // geometry reaches the GPU with its first draw: draw each model once into a buffer nobody sees
+      const probe = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
+      for (const model of group.current?.children[0]?.children ?? []) {
+        if (!alive || !group.current) break;
+        const siblings = model.parent!.children;
+        const before = siblings.map((s) => s.visible);
+        siblings.forEach((s) => (s.visible = s === model));
+        group.current.visible = true;
+        gl.setRenderTarget(probe);
+        gl.render(scene, camera);
+        gl.setRenderTarget(null);
+        group.current.visible = false;
+        siblings.forEach((s, i) => (s.visible = before[i]));
+        await new Promise(requestAnimationFrame);
+      }
+      probe.dispose();
       if (!alive || !group.current) return;
       group.current.visible = true;
       invalidate();
@@ -270,35 +349,50 @@ export default function ProjectModels({ slugs, area, live, onReady, onLost }: Pr
   const models = useModels(slugs);
   const [lit, setLit] = useState(false);
   const onLit = useCallback(() => setLit(true), []);
+  const [warm, setWarm] = useState(false);
+  const onWarm = useCallback(() => {
+    setWarm(true);
+    onReady();
+  }, [onReady]);
+  const groups = useRef<(Group | null)[]>([]);
+  const line = useRef<HTMLDivElement>(null);
   const unit = VIEW_HEIGHT / area.canvasH;
   const scale = Math.min((area.w * unit) / FIT.w, (area.h * unit) / FIT.h);
   const x = (area.x + area.w / 2 - area.canvasW / 2) * unit;
   const y = (area.canvasH / 2 - (area.y + area.h / 2)) * unit;
 
   return (
-    <SceneCanvas
-      className="absolute inset-0"
-      fov={FOV}
-      distance={DISTANCE}
-      toneMapping={NeutralToneMapping}
-      live={live}
-      onLost={onLost}
-    >
-      {/* studio fill, warm key from the upper right, cool rim from behind */}
-      <Studio intensity={palette.dark ? 0.75 : 1} onReady={onLit} />
-      <directionalLight position={[5, 4, 4]} intensity={palette.dark ? 2.2 : 1.8} color="#ffe2bd" />
-      <directionalLight position={[-5, 2.5, -4]} intensity={palette.dark ? 2.2 : 0.9} color="#9fdcea" />
-      <Clock />
-      {models && lit && (
-        <Warmup onReady={onReady}>
-          <group position={[x, y, 0]} scale={scale}>
-            {slugs.map((slug, i) => {
-              const Model = models[slug];
-              return Model ? <Model key={slug} index={i} count={slugs.length} palette={palette} /> : null;
-            })}
-          </group>
-        </Warmup>
-      )}
-    </SceneCanvas>
+    <>
+      <SceneCanvas
+        className="absolute inset-0"
+        fov={FOV}
+        distance={DISTANCE}
+        toneMapping={NeutralToneMapping}
+        live={live}
+        onLost={onLost}
+      >
+        {/* studio fill, warm key from the upper right, cool rim from behind */}
+        <Studio intensity={palette.dark ? 0.75 : 1} onReady={onLit} />
+        <directionalLight position={[5, 4, 4]} intensity={palette.dark ? 2.2 : 1.8} color="#ffe2bd" />
+        <directionalLight position={[-5, 2.5, -4]} intensity={palette.dark ? 2.2 : 0.9} color="#9fdcea" />
+        <Clock ready={warm} />
+        <Sweep modelsRef={groups} lineRef={line} />
+        {models && lit && (
+          <Warmup onReady={onWarm}>
+            <group position={[x, y, 0]} scale={scale}>
+              {slugs.map((slug, i) => {
+                const Model = models[slug];
+                return (
+                  <group key={slug} ref={(group) => void (groups.current[i] = group)}>
+                    {Model && <Model index={i} palette={palette} />}
+                  </group>
+                );
+              })}
+            </group>
+          </Warmup>
+        )}
+      </SceneCanvas>
+      <div ref={line} className="scan-line" style={{ left: area.x, width: area.w }} />
+    </>
   );
 }

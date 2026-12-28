@@ -2,10 +2,10 @@ import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowRight, Star } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { featuredProjects, otherProjects, pick, profile, type Project } from "@/content/data";
+import { featuredProjects, pick, type Project } from "@/content/data";
 import { getRepoStars, repoUrl } from "@/lib/github";
 import { GithubIcon } from "../icons";
-import { BentoGrid } from "../motion/BentoGrid";
+import { MoreOnGitHub } from "./MoreOnGitHub";
 import { ProjectStage } from "../motion/ProjectStage";
 import { Pipeline } from "../Pipeline";
 import { Section } from "./Section";
@@ -28,45 +28,7 @@ export async function Projects() {
         ))}
       </ProjectStage>
 
-      <div className="mt-16">
-        <div className="flex items-baseline justify-between gap-4">
-          <h3 data-reveal="words" className="heading text-xl text-fg">{t("otherTitle")}</h3>
-          <a
-            href={`${profile.links.github}?tab=repositories`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm text-muted hover:text-fg underline underline-offset-4 decoration-line"
-          >
-            {t("allRepos")}
-          </a>
-        </div>
-        <BentoGrid className="mt-6 grid gap-4 md:grid-cols-[1.25fr_1fr]">
-          {otherProjects.map((o, i) => (
-            <li key={o.repo} data-reveal="item" className={i === 0 ? "md:row-span-2" : ""}>
-              <a
-                data-tile
-                href={repoUrl(o.repo)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass group relative flex h-full flex-col overflow-hidden rounded-3xl p-7"
-              >
-                <span className="tile-glow" aria-hidden="true" />
-                <span className="relative flex h-full flex-col transition-transform duration-150 group-active:scale-[0.98]">
-                  <span
-                    className={`heading text-fg ${i === 0 ? "max-w-[12ch] text-3xl sm:text-4xl" : "text-xl"}`}
-                  >
-                    {o.title}
-                  </span>
-                  <span className={`mt-3 max-w-[44ch] leading-relaxed text-muted ${i === 0 ? "text-lg" : ""}`}>
-                    {pick(o.description, locale)}
-                  </span>
-                  <span className="mt-auto pt-6 text-sm text-accent">{o.language}</span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </BentoGrid>
-      </div>
+      <MoreOnGitHub />
     </Section>
   );
 }

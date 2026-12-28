@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { afterFirstPaint, canRun3D, SCENE_QUERY } from "@/lib/can-run-3d";
 import { STAGE_QUERY } from "@/lib/gsap";
-import { stage, timeAt } from "@/lib/stage";
+import { panelAt, stage } from "@/lib/stage";
 import type { Area } from "../three/ProjectModels";
 
 const ProjectModels = dynamic(() => import("../three/ProjectModels"), { ssr: false });
@@ -36,15 +36,12 @@ export function ProjectStage({ slugs, children }: { slugs: string[]; children: R
     let centres: number[] = [];
     let top = 0;
     let bottom = 0;
-    let seen = false;
 
     const follow = () => {
       const { scrollY, innerHeight } = window;
-      stage.target = timeAt(centres, scrollY + (innerHeight + HEADER) / 2);
-      const onScreen = bottom > scrollY + HEADER && top < scrollY + innerHeight;
-      // nothing to animate towards while the scene is not being watched
-      if (!onScreen || !seen) stage.time = stage.target;
-      seen = onScreen;
+      Object.assign(stage, panelAt(centres, scrollY + (innerHeight + HEADER) / 2));
+      const shown = Math.min(bottom, scrollY + innerHeight) - Math.max(top, scrollY + HEADER);
+      stage.presence = Math.max(0, shown) / innerHeight;
     };
     const measure = () => {
       const box = el.getBoundingClientRect();

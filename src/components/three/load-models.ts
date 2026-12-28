@@ -53,7 +53,6 @@ async function loadGlb(url: string, prepare?: (scene: Group) => void): Promise<A
 }
 
 export const loadUav = () => loadGlb("/models/uav.glb");
-export const loadHeart = () => loadGlb("/models/heart.glb");
 /** A light outline along the silhouette, so the drone stands off the ground below it. */
 function addRim(scene: Group) {
   scene.traverse((object) => {

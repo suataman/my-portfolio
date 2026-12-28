@@ -134,7 +134,7 @@ const ahead = new Vector3();
 const below = new Vector3();
 
 /** Project 3: a drone finding its way over real terrain from what its camera sees. Scrolling flies it. */
-export function DroneScene({ index, count, palette, asset, terrain }: ModelProps & { asset: Group; terrain: Terrain }) {
+export function DroneScene({ index, palette, asset, terrain }: ModelProps & { asset: Group; terrain: Terrain }) {
   const heightAt = useMemo(() => sampler(terrain), [terrain]);
   const land = useMemo(() => surface(terrain, heightAt), [terrain, heightAt]);
   const rock = useMemo(() => sides(terrain, heightAt), [terrain, heightAt]);
@@ -160,11 +160,11 @@ export function DroneScene({ index, count, palette, asset, terrain }: ModelProps
   const view = useRef<Mesh>(null);
   const features = useRef<InstancedMesh>(null);
 
-  const ref = useModel({ index, count }, (group, { enter, exit, rest }, t, delta, { pointer }) => {
+  const ref = useModel({ index }, (group, rest, t, delta, { pointer }) => {
     if (!drone.current || !view.current || !features.current) return;
-    group.position.set(0.1 - exit * 1.2, (1 - enter) * -2.6 - 0.42 + exit * 1.2, -exit * 5 - (1 - enter) * 1.5);
-    group.rotation.set(0.62 - (1 - enter) * 0.5 - pointer.y * 0.05, -0.42 + (1 - enter) * 0.9 - exit * 0.7 + pointer.x * 0.1, 0);
-    group.scale.setScalar(0.9 - exit * 0.5);
+    group.position.set(0.1, -0.42, 0);
+    group.rotation.set(0.62 - pointer.y * 0.05, -0.42 + pointer.x * 0.1, 0);
+    group.scale.setScalar(0.9);
 
     const u = 0.06 + rest * 0.88;
     path.flight.getPointAt(u, point);

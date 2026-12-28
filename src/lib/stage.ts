@@ -1,39 +1,71 @@
 /**
- * Shared clock of the project scene. Scrolling sets `target`, the canvas damps
- * `time` towards it and the 3D models read it. `elapsed` drives their idle motion.
+ * Shared state of the project scene. Scrolling writes which project is nearest
+ * the middle of the screen; the canvas scans from one model to the next on its
+ * own clock. `elapsed` drives the idle motion.
  */
-export const stage = { time: 0, target: 0, elapsed: 0, pointer: { x: 0, y: 0 } };
-
-/** One unit of time per project: it rests for HOLD, then hands over during MOVE. */
-export const HOLD = 0.45;
-export const MOVE = 1 - HOLD;
-
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+export const stage = {
+  /** Project whose panel is nearest the viewport centre. */
+  index: 0,
+  /** 0→1 while that panel passes the centre. */
+  rest: 0.5,
+  /** Share of the viewport height the scene covers. */
+  presence: 0,
+  elapsed: 0,
+  pointer: { x: 0, y: 0 },
+};
 
 /**
- * Clock value for the viewport centre at `y`, given the panel centres. The nearest
- * panel `i` stays within its rest span (i … i + HOLD), so the handover only happens
- * when another panel becomes the nearest, and it plays at the damping speed.
+ * The scan between two models: `to` is revealed where the line has passed,
+ * `from` remains where it has not (-1: nothing). `dir` 1 sweeps upwards.
  */
-export function timeAt(centres: number[], y: number) {
+export const scan = { from: -1, to: -1, p: 1, dir: 1 };
+
+/** Seconds for one sweep. */
+const DURATION = 0.88;
+/** How much faster a sweep that is already outdated finishes. */
+const HURRY = 3.5;
+/** The scene must cover this much of the screen before the first model is scanned in. */
+const ENTER = 0.38;
+/** Early in a sweep the incoming model is a sliver behind the line and can still be exchanged. */
+const SWAP = 0.2;
+
+/** Symmetric, so a sweep can turn around in place; gentle enough for the cut to be watched. */
+export const ease = (p: number) => 0.5 - Math.cos(Math.PI * p) / 2;
+
+/**
+ * Advances the scan towards the current project. There is no queue: skipped
+ * projects are never played, and going back reverses the sweep where it is.
+ */
+export function advanceScan(delta: number) {
+  const { index, presence } = stage;
+  if (presence <= 0) {
+    // off screen: empty, so that coming back is a scan again
+    Object.assign(scan, { from: -1, to: -1, p: 1 });
+    return;
+  }
+  if (scan.to !== index) {
+    const running = scan.p < 1;
+    if (scan.to < 0) {
+      if (presence >= ENTER) Object.assign(scan, { from: -1, to: index, p: 0, dir: 1 });
+    } else if (!running) {
+      Object.assign(scan, { from: scan.to, to: index, p: 0, dir: index > scan.to ? 1 : -1 });
+    } else if (index === scan.from) {
+      // the same picture seen from the other side: line, turn and depth all continue
+      Object.assign(scan, { from: scan.to, to: index, p: 1 - scan.p, dir: -scan.dir });
+    } else if (scan.p < SWAP) {
+      scan.to = index;
+    }
+  }
+  if (scan.p < 1) scan.p = Math.min(1, scan.p + (delta / DURATION) * (scan.to === index ? 1 : HURRY));
+}
+
+/** Which panel is nearest the viewport centre at `y`, and how far it has passed, given the panel centres. */
+export function panelAt(centres: number[], y: number) {
   const last = centres.length - 1;
-  if (last < 1) return HOLD / 2;
+  if (last < 1) return { index: 0, rest: 0.5 };
   let i = 0;
   while (i < last - 1 && y > centres[i + 1]) i++;
   const at = Math.min(last + 0.5, Math.max(-0.5, i + (y - centres[i]) / (centres[i + 1] - centres[i])));
-  const nearest = Math.min(last, Math.max(0, Math.round(at)));
-  return nearest + clamp01(at - nearest + 0.5) * HOLD;
-}
-
-/** Where project `i` of `count` is: `enter` 0→1 as it arrives, `exit` 0→1 as it leaves, `rest` 0→1 while its panel passes. */
-export function phaseOf(i: number, count: number, time: number) {
-  const enter = i === 0 ? 1 : clamp01((time - (i - 1 + HOLD + MOVE * 0.22)) / (MOVE * 0.78));
-  const exit = i === count - 1 ? 0 : clamp01((time - (i + HOLD)) / (MOVE * 0.62));
-  const rest = clamp01((time - i) / HOLD);
-  return {
-    enter: 1 - (1 - enter) ** 3,
-    exit: exit * exit * (3 - 2 * exit),
-    rest,
-    visible: enter > 0 && exit < 1,
-  };
+  const index = Math.min(last, Math.max(0, Math.round(at)));
+  return { index, rest: Math.min(1, Math.max(0, at - index + 0.5)) };
 }

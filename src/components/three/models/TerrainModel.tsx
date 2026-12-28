@@ -136,7 +136,7 @@ const point = new Vector3();
 const ahead = new Vector3();
 
 /** Project 3: a drone finding its way over terrain from what its camera sees. Scrolling flies it. */
-export function TerrainModel({ index, count, palette }: ModelProps) {
+export function TerrainModel({ index, palette }: ModelProps) {
   const terrain = useMemo(() => terrainGeometry(), []);
   const material = useMemo(() => {
     const m = terrainMaterial();
@@ -151,11 +151,11 @@ export function TerrainModel({ index, count, palette }: ModelProps) {
   const rotors = useRef<Group>(null);
   const features = useRef<InstancedMesh>(null);
 
-  const ref = useModel({ index, count }, (group, { enter, exit, rest }, t, delta, { pointer }) => {
+  const ref = useModel({ index }, (group, rest, t, delta, { pointer }) => {
     if (!drone.current || !rotors.current || !features.current) return;
-    group.position.set(exit * -1.2, (1 - enter) * -2.6 - 0.25 + exit * 1.2, -exit * 5 - (1 - enter) * 1.5);
-    group.rotation.set(0.6 - (1 - enter) * 0.5 - pointer.y * 0.05, -0.5 + (1 - enter) * 0.9 - exit * 0.7 + pointer.x * 0.1, 0);
-    group.scale.setScalar(0.93 - exit * 0.5);
+    group.position.set(0, -0.25, 0);
+    group.rotation.set(0.6 - pointer.y * 0.05, -0.5 + pointer.x * 0.1, 0);
+    group.scale.setScalar(0.93);
 
     const u = 0.06 + rest * 0.88;
     PATH.getPointAt(u, point);
