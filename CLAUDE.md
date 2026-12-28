@@ -63,7 +63,7 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - In a project panel, never transform the text column or an ancestor of the title link: its `::after` covers the whole panel. Use `data-reveal` on the link itself, not the `h3` (SplitText revert would replace the link).
 - Models animate with `useModel` (`rest` 0..1 follows the scroll only while their panel is current) and take idle time from `stage.elapsed`, not the R3F clock (it restarts when the canvas pauses).
 - Three.js loads on the first cursor movement or scroll after page load (or after 4 s), desktop only (`afterFirstPaint`, `canRun3D`): hero first, project models 0.9 s later. CSS `.glass-plate` and the flat project visuals are the fallback.
-- `models:` Tailwind variant = the project scene while its 3D models are on screen. Models are real files (procedural drawings only as fallback when a file fails) and illustrative; never present them as results. The project canvas uses RoomEnvironment + Neutral tone mapping (the hero canvas has none); overlay colors set `toneMapped={false}`. `compileStudio` compiles the PMREM programs ahead, otherwise loading stalls for 0.5 s.
+- `models:` Tailwind variant = the project scene while its 3D models are on screen. Models are real files, except the heart, which is drawn in code (procedural drawings are the fallback when a file fails) and illustrative; never present them as results. The project canvas uses RoomEnvironment + Neutral tone mapping (the hero canvas has none); overlay colors set `toneMapped={false}`. `compileStudio` compiles the PMREM programs ahead, otherwise loading stalls for 0.5 s.
 - About (`ownHeading` on `Section`: the section renders its own `h2`): `about.title` uses rich tags `<calm>`, `<focus>`, `<w>`; `.headline-lock` draws the mint box. From md headline and bio are one column beside a small framed portrait (`.portrait-map`, `.portrait-tint` in dark); one panel below holds the numbers and "Now".
 - Experience: from lg a curved route (5 stops, `PLACES`, `ROUTE`; the numbers in `FlightPlan.tsx` must match, a sixth stop needs a new grid), vertical below. Rendered finished; `FlightPlan` (GSAP, once) rewinds only what is below the screen, then flies the aircraft and lights stops and cards. Its observers count everything above the screen as seen, so jumping past cannot leave cards hidden.
 - Language switch keeps the scroll position. It needs all three: `scroll={false}` on the Navbar language link, `overflow-anchor: none` on `html`, and `data-scroll-behavior="smooth"` on `<html>` (without it Next 16 leaves home at About after a logo click). Known: 65px shift when switching at the very bottom. To test scroll, use `page.mouse.click`; Playwright's `page.click` scrolls the page itself.
@@ -83,6 +83,7 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - Hero H1 contains name + role line + headline (spans; looks unchanged) so the name is in H1.
 - Home page renders JSON-LD `@graph` (Person with `alternateName: ["Umut Suataman"]`, locale-aware `jobTitle`, + WebSite, `sameAs` = `profile.links`) via native `<script type="application/ld+json">`.
 - Search Console: domain property `sc-domain:umutsuataman.dev` verified (TXT `google-site-verification=…` at Cloudflare — keep it). Sitemap submitted 2026-11-26; indexing requested for `/en` and `/tr`. One sitemap covers both locales.
+- Search Console check 2026-12-28 (data up to 12-25): no security or manual-action issues, sitemap read OK (10 pages), 6 pages indexed. 5 "redirect" URLs (`www`, `http`, `/`, `/en/`, `/tr/`) are expected; leave them. 4 project pages discovered but never crawled: `image-processor-webapp` (en, tr), `gps-free-autonomous-flight` (tr), `heart-disease-prediction` (tr). Offered to the user, not done yet: request indexing for these 4 plus `/en` and `/tr` (new design).
 - Site linked from GitHub profile + LinkedIn Website field; launch post shared on LinkedIn (2026-11-26).
 
 ## Workflow notes
@@ -99,17 +100,16 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 ## Status / open items
 - `CLAUDE.md` stays in the repo (user decided 2026-11-26); commit its updates normally.
 - `Co-Authored-By: Claude` trailer stays on commits, past and future (user decided 2026-11-26). No history rewrite.
-- Redesign (branch `redesign/obsidian-motion`) is live since 2026-12-28 (checked on umutsuataman.dev in EN and TR). New work: a new branch from `main`.
-  - Done, pushed and checked on the Vercel preview (2026-12-27): 3D project models, new palette and background, slower transitions, text animations, new hero/skills/web sections. Spec and history: `docs/superpowers/specs/2026-12-27-obsidian-motion-design.md`.
-  - 2026-12-28: real 3D models, footer credits, drone made the clear subject, canvas width fixed on window resize. Committed on the branch. Checked locally: both themes, 1536×643 / 1280×800 / 1920×1080, 390px, reduced motion, no-JS, keyboard Tab, clicks EN/TR.
-  - 2026-12-28, round 2: cute heart drawn in code (`heart.glb` and its credit removed), scan transition between models, new About, More on GitHub and Experience route. Checked locally with `next start` and headless Chrome; lint and build pass.
-  - Still untested: Safari, Firefox, a real phone.
-  - Known: a one-time hitch of about 0.15 s while the 3D loads. Local Lighthouse (median of 3): mobile 86, desktop 99, accessibility 100; mobile LCP 4050 ms, same as the old design (4088).
+- Redesign is live since 2026-12-28 (checked on umutsuataman.dev in EN and TR: pages, links, models, phone width). New work: a new branch from `main`. History: `docs/superpowers/specs/2026-12-27-obsidian-motion-design.md` (first rounds only).
+  - Not tested: Safari, Firefox, a real phone.
+  - Known: a one-time hitch of about 0.15 s while the 3D loads; on very fast scrolling the model can trail the text until the scroll stops. Lighthouse before the last round (median of 3): mobile 87, accessibility 100, mobile LCP 4036 ms; not measured since.
+- User's taste, from their feedback: likes the realistic UAV, drone over terrain and camera; wants the heart cute, not anatomical; small portrait; rich, modern sections rather than plain ones; no pinned scroll scene.
+- Open offers, no answer yet: indexing requests (see SEO), a LinkedIn post about the redesign.
 - Keep the user's wording: never delete or rewrite existing texts, project descriptions or links, and never add invented data. The 3D models are illustrations (real third-party models since 2026-12-28, credited in the footer).
 - Only `uav-detection-tracking` has an image; the other 3 featured projects show their pipeline/metrics wherever the 3D models don't run.
 - No Turkish CV (both PDFs English).
 
-_Last session: 2026-12-28 — round 2 (heart, scan transition, About/GitHub/Experience) and merge into `main`. Still untested: Safari, Firefox, a real phone. GSAP and Three.js skills are installed in the user's `~/.claude/skills` (`gsap-*`, `threejs-*`)._
+_Last session: 2026-12-28 — redesign finished and live, Search Console checked. GSAP and Three.js skills are in the user's `~/.claude/skills`; the user's `/ekip <request>` skill runs the planner, designer, coder and reviewer agents (`~/.claude/agents`)._
 
 ## Session rule
 When structure, conventions or the open items above change, **update this file in the same task** so the next session can start without scanning.
