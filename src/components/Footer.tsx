@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { profile } from "@/content/data";
+import { modelCredits, profile } from "@/content/data";
 import { GithubIcon, LinkedinIcon, MediumIcon } from "./icons";
 
 export async function Footer() {
@@ -12,7 +12,31 @@ export async function Footer() {
         </p>
         <SocialLinks />
       </div>
+      <ModelCredits />
     </footer>
+  );
+}
+
+/** Who made the 3D models and the map data. */
+async function ModelCredits() {
+  const t = await getTranslations("footer");
+  const { models, licence, terrainUrl } = modelCredits;
+  const link = (href: string, text: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="underline decoration-line underline-offset-2 hover:text-fg">
+      {text}
+    </a>
+  );
+  return (
+    <p className="mx-auto max-w-6xl px-5 pb-6 text-xs leading-relaxed text-muted sm:px-8">
+      {t("credits")}:{" "}
+      {models.map((m) => (
+        <span key={m.url}>
+          “{link(m.url, m.title)}” {t("by")} {link(m.authorUrl, m.author)};{" "}
+        </span>
+      ))}
+      {link(licence.url, licence.name)}, {t("modified")}. {t("terrain")}: {link(terrainUrl, "Terrain Tiles")}{" "}
+      {t("terrainSource")}, {t("imagery")}. {t("camera")}.
+    </p>
   );
 }
 

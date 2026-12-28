@@ -2,7 +2,8 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Pinned project scene. Everything else (phones, short windows, reduced motion, no JS) gets plain cards.
+/* Project scene: full-height panels beside the 3D models. Everything else (phones, short windows,
+   reduced motion, no JS) gets plain cards.
    Keep in sync with STAGE_QUERY in src/lib/gsap.ts. */
 @custom-variant stage {
   @media (min-width: 1024px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
@@ -209,6 +210,43 @@ body {
 .tag-lock:hover::before { transform: translate(-3px, -3px); }
 .tag-lock:hover::after { transform: translate(3px, 3px); }
 
+/* The detection box around the About headline; closes in when it enters the screen */
+.headline-lock { position: absolute; inset: 0; pointer-events: none; }
+.headline-lock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid color-mix(in oklab, var(--hud) 28%, transparent);
+  background: color-mix(in oklab, var(--hud) 5%, transparent);
+}
+.headline-lock > i { position: absolute; width: 20px; height: 20px; border: 0 solid var(--hud); }
+.headline-lock > i:nth-child(1) { top: 0; left: 0; border-width: 2px 0 0 2px; --from: -16px, -22px; }
+.headline-lock > i:nth-child(2) { top: 0; right: 0; border-width: 2px 2px 0 0; --from: 16px, -22px; }
+.headline-lock > i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 2px 2px; --from: -16px, 22px; }
+.headline-lock > i:nth-child(4) { right: 0; bottom: 0; border-width: 0 2px 2px 0; --from: 16px, 22px; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-in].headline-lock > i { animation: headline-lock 0.8s 0.45s cubic-bezier(0.2, 0, 0, 1) backwards; }
+  [data-in].headline-lock::before { animation: appear 0.3s 1.15s backwards; }
+}
+/* Waiting to enter the screen: hidden, so the closed box never shows before it animates */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .headline-lock:not([data-in])::before,
+  .headline-lock:not([data-in]) > i { opacity: 0; }
+}
+@keyframes headline-lock { from { transform: translate(var(--from)); opacity: 0; } }
+
+/* Experience route: the line draws itself and the aircraft rides its tip, once. Both share one timing.
+   Without motion or JS neither rule applies, which leaves the finished route. */
+.route-fill { transform-origin: left; }
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .route:not([data-in]) .route-fill { transform: scaleX(0); }
+  .route:not([data-in]) .route-flight { transform: translateX(-100%); }
+  .route[data-in] .route-fill { animation: route-draw 2.2s 0.2s cubic-bezier(0.45, 0, 0.25, 1) backwards; }
+  .route[data-in] .route-flight { animation: route-fly 2.2s 0.2s cubic-bezier(0.45, 0, 0.25, 1) backwards; }
+}
+@keyframes route-draw { from { transform: scaleX(0); } }
+@keyframes route-fly { from { transform: translateX(-100%); } }
+
 /* Skill drawings */
 .g-pop { transform-box: fill-box; transform-origin: center; }
 @keyframes pop { from { transform: scale(0); opacity: 0; } }
@@ -298,24 +336,6 @@ body {
   50% { opacity: 0.35; }
 }
 .pulse-dot { animation: pulse-dot 2s ease-in-out infinite; }
-
-/* Pinned project scene: panels share one grid cell, GSAP scrubs between them */
-@variant stage {
-  .stage-track { height: calc(100svh + (var(--panels) - 1) * 150svh); }
-  .stage-pin {
-    position: sticky;
-    top: 4rem;
-    height: calc(100svh - 4rem);
-    display: grid;
-  }
-  [data-panel] { grid-area: 1 / 1; }
-  [data-panel] ~ [data-panel] { opacity: 0; }
-  [data-panel]:not([data-active="true"]) { pointer-events: none; }
-  [data-panel] { will-change: opacity; }
-  [data-visual] { will-change: transform; }
-  /* The model does the moving; its caption only fades with the panel */
-  [data-models="on"] [data-visual] { transform: none !important; }
-}
 
 /* Scroll-driven, no JS. Browsers without animation-timeline simply show the resting state. */
 .scroll-progress { transform: scaleX(0); transform-origin: left; }

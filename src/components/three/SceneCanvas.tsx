@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { createRoot, type ReconcilerRoot } from "@react-three/fiber";
+import type { ToneMapping } from "three";
 
 type Props = {
   children: React.ReactNode;
@@ -9,6 +10,8 @@ type Props = {
   live?: boolean;
   fov: number;
   distance: number;
+  /** Omitted: no tone mapping. */
+  toneMapping?: ToneMapping;
   className?: string;
   onReady?: () => void;
   onLost?: () => void;
@@ -18,7 +21,7 @@ type Props = {
  * Minimal R3F canvas. Using createRoot instead of <Canvas> keeps unused parts of
  * Three.js out of the bundle. Fills its positioned parent.
  */
-export function SceneCanvas({ children, live = false, fov, distance, className, onReady, onLost }: Props) {
+export function SceneCanvas({ children, live = false, fov, distance, toneMapping, className, onReady, onLost }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const root = useRef<ReconcilerRoot<HTMLCanvasElement> | null>(null);
   const latest = useRef({ children, live, onReady, onLost });
@@ -41,7 +44,12 @@ export function SceneCanvas({ children, live = false, fov, distance, className, 
 
     const apply = async () =>
       r.configure({
-        gl: { antialias: true, alpha: true, powerPreference: "low-power" },
+        gl: {
+          antialias: true,
+          alpha: true,
+          powerPreference: "low-power",
+          ...(toneMapping !== undefined && { toneMapping }),
+        },
         flat: true,
         frameloop: latest.current.live ? "always" : "demand",
         dpr: [1, 1.5],
@@ -72,7 +80,7 @@ export function SceneCanvas({ children, live = false, fov, distance, className, 
       r.unmount();
       canvas.remove();
     };
-  }, [fov, distance]);
+  }, [fov, distance, toneMapping]);
 
   useEffect(() => {
     root.current?.render(children);

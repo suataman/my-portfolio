@@ -26,7 +26,7 @@
   },
   "about": {
     "label": "About",
-    "title": "Engineer by degree, vision nerd by choice.",
+    "title": "<calm>Engineer by degree,</calm> <focus><w>vision nerd</w> <w>by choice.</w></focus>",
     "bio": "I graduated in Computer Engineering from Balıkesir University in 2025. Most of my work sits where data meets the physical world: <b>detecting aircraft</b> in a video stream, <b>estimating a drone's position</b> without GPS, or <b>predicting clinical risk</b> from patient data. I like taking a model from an idea to something that runs in real time.",
     "focusTitle": "Focus",
     "statsTitle": "In numbers",
@@ -74,7 +74,14 @@
     "copied": "Copied!"
   },
   "footer": {
-    "built": "Built with Next.js & Tailwind CSS"
+    "built": "Built with Next.js & Tailwind CSS",
+    "credits": "3D credits",
+    "by": "by",
+    "modified": "files modified (compressed)",
+    "terrain": "Terrain elevation",
+    "terrainSource": "courtesy of the U.S. Geological Survey",
+    "imagery": "imagery courtesy of the USGS",
+    "camera": "Camera by Poly Haven (CC0)"
   },
   "project": {
     "back": "All projects",

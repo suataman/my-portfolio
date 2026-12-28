@@ -52,7 +52,7 @@ function beads() {
 }
 
 /** Two quick beats, then a rest. */
-const beat = (t: number) => {
+export const beat = (t: number) => {
   const p = (t * 0.85) % 1;
   return Math.exp(-(((p - 0.12) / 0.06) ** 2)) + 0.6 * Math.exp(-(((p - 0.34) / 0.07) ** 2));
 };

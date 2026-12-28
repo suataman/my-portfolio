@@ -26,7 +26,7 @@
   },
   "about": {
     "label": "Hakkımda",
-    "title": "Diploması mühendislik, tutkusu görüntü işleme.",
+    "title": "<calm>Diploması mühendislik,</calm> <focus><w>tutkusu</w> <w>görüntü işleme.</w></focus>",
     "bio": "2025'te Balıkesir Üniversitesi Bilgisayar Mühendisliği'nden mezun oldum. Çalışmalarımın çoğu verinin fiziksel dünyayla buluştuğu yerde: video akışında <b>uçak tespit etmek</b>, GPS olmadan bir <b>İHA'nın konumunu tahmin etmek</b> ya da hasta verisinden <b>klinik risk tahmin etmek</b>. Bir modeli fikir aşamasından gerçek zamanlı çalışan bir sisteme dönüştürmeyi seviyorum.",
     "focusTitle": "Odak",
     "statsTitle": "Rakamlarla",
@@ -74,7 +74,14 @@
     "copied": "Kopyalandı!"
   },
   "footer": {
-    "built": "Next.js ve Tailwind CSS ile yapıldı"
+    "built": "Next.js ve Tailwind CSS ile yapıldı",
+    "credits": "3D kaynakları",
+    "by": "yapan",
+    "modified": "dosyalar değiştirildi (sıkıştırıldı)",
+    "terrain": "Arazi yükseklik verisi",
+    "terrainSource": "U.S. Geological Survey izniyle",
+    "imagery": "görüntü USGS izniyle",
+    "camera": "Kamera: Poly Haven (CC0)"
   },
   "project": {
     "back": "Tüm projeler",

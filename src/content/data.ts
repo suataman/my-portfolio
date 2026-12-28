@@ -396,3 +396,29 @@ export const certificates: Certificate[] = [
     image: { src: "/certificates/huawei-bootcamp.jpg", width: 1600, height: 1131 },
   },
 ];
+
+/** Credits for the files in public/models, shown in the footer. CC BY requires them. */
+export const modelCredits = {
+  licence: { name: "CC BY 4.0", url: "http://creativecommons.org/licenses/by/4.0/" },
+  models: [
+    {
+      title: "Chaklun fixed-wing UAV",
+      url: "https://sketchfab.com/3d-models/chaklun-fixed-wing-uav-e53bf464e35b4cdba60d5d0af02f0fd9",
+      author: "FLIGHTCLUB",
+      authorUrl: "https://sketchfab.com/flightclubua",
+    },
+    {
+      title: "Quadrocopter 2",
+      url: "https://sketchfab.com/3d-models/quadrocopter-2-6885c5f1a68148e1b2b3a4f69b8b3d70",
+      author: "yanix",
+      authorUrl: "https://sketchfab.com/yanix",
+    },
+    {
+      title: "human heart",
+      url: "https://sketchfab.com/3d-models/human-heart-9e1462d44d034db694d6ba148dd77751",
+      author: "sv1nks",
+      authorUrl: "https://sketchfab.com/sv1nks",
+    },
+  ],
+  terrainUrl: "https://registry.opendata.aws/terrain-tiles",
+};

@@ -18,12 +18,13 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 | `src/app/[locale]/[...rest]/page.tsx`, `not-found.tsx` | Catch-all → localized 404 |
 | `src/components/sections/*` | One component per home section + shared `Section` wrapper |
 | `src/components/*` | Navbar, Footer, CopyEmail, Pipeline (`flow` / `flow-compact` / `cascade`), Viewfinder (hero layers, parallax, 3D loading), icons |
-| `src/components/motion/*` | `ProjectStage` (pinned project scene + 3D models canvas), `BentoGrid` (tile tilt + cursor light), `TextMotion` (plays every `[data-reveal]`), `LockOn` (detection box on `[data-lock]` text) |
-| `src/components/three/*` | `SceneCanvas` (shared R3F root), `GlassScene` + `glass-shader` (hero slab, renders on demand), `ProjectModels` (one canvas for all projects; slug → model map), `models/*` (procedural models), `palette` (CSS tokens → 3D colors, follows the theme) |
+| `src/components/motion/*` | `ProjectStage` (full-height project panels + sticky 3D models canvas), `BentoGrid` (tile tilt + cursor light), `TextMotion` (plays every `[data-reveal]`), `LockOn` (detection box on `[data-lock]` text) |
+| `src/components/three/*` | `SceneCanvas` (shared R3F root), `GlassScene` + `glass-shader` (hero slab, renders on demand), `ProjectModels` (one canvas for all projects; slug → `{load, Fallback}` map, studio light), `load-models` (GLB + terrain loaders, disposal), `models/*Scene` (scenes with real models) and `models/*Model` (procedural fallbacks), `palette` (CSS tokens → 3D colors, follows the theme) |
 | `src/lib/gsap.ts`, `src/lib/can-run-3d.ts` | GSAP plugin registration + media queries; `canRun3D()` device gate and `afterFirstPaint()` loading trigger for Three.js |
 | `src/components/{SkillGlyph,StackScene}.tsx` | Skill tile drawings; CSS 3D stack in the Web section |
 | `src/lib/rich.tsx` | `t.rich` formatter: `<b>` in messages marks key terms (hero.intro, about.bio, web.text) |
-| `src/lib/stage.ts` | Shared clock of the project scene: GSAP writes `stage.time`, models read it via `phaseOf`; `HOLD`/`MOVE` timing |
+| `src/lib/stage.ts` | Clock of the project scene: scroll sets `stage.target` (`timeAt`: panel nearest the screen centre), the canvas damps `stage.time`, models read it via `phaseOf`; `stage.elapsed` drives idle motion; `HOLD`/`MOVE` |
+| `public/models/` | 3D files (meshopt + WebP GLB; `terrain.bin` = 177×129 Uint16 heights + `terrain.webp`, Zion canyon crop 5.0×3.7 km), about 1.6 MB; fetched only when the project scene mounts |
 | `scripts/contours.mjs` | Generates `public/images/contours.svg` (page background map) |
 | `src/content/data.ts` | **All portfolio content**: `profile`, `featuredProjects`, `otherProjects`, `experience`, `skillGroups`, `education`, `certificates` |
 | `src/lib/github.ts` | `getRepoStars()` (GitHub API, 1h revalidate, `{}` on failure), `repoUrl()` |
@@ -44,9 +45,10 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - Pages call `setRequestLocale(locale)`; layout uses `generateStaticParams` + `hasLocale`.
 
 ## How to
-- **Change motion speed**: project scroll length = `.stage-track` (150svh per project) in `globals.css`; rest vs. move = `HOLD` in `lib/stage.ts`; model smoothing = `scrub` in `ProjectStage.tsx`; text = durations in `TextMotion.tsx` and `show()` in `ProjectStage.tsx`; hero headline = `.hero-word` in `globals.css`; box reading speed = `read()` in `LockOn.tsx`.
-- **Add a project**: append to `featuredProjects` (also creates a detail page) or `otherProjects` in `src/content/data.ts`. Required: `slug, title, summary, context, tags, overview, highlights, pipeline`. Optional: `repo, image{src,alt,width,height}, metrics, links, note`. Images → `public/images/projects/`. Optional 3D model: component in `three/models/`, add its slug to `MODELS` in `ProjectModels.tsx`; without one, desktop shows the caption with an empty model area.
-- **Add a certificate**: image → `public/certificates/`, append to `certificates` in `data.ts` (newest first). Fields: `id, title{en,tr}, issuer`, optional `date, image{src,width,height}, url` (verification link). Rendered as a list in `sections/Experience.tsx`; heading pluralizes automatically.
+- **Change motion speed**: model catch-up after scrolling = `FOLLOW` in `ProjectModels.tsx`; model time span per project = `HOLD`/`MOVE` in `lib/stage.ts`; text = durations in `TextMotion.tsx`; hero headline = `.hero-word` in `globals.css`; box reading speed = `read()` in `LockOn.tsx`.
+- **Add a project**: append to `featuredProjects` (also creates a detail page) or `otherProjects` in `src/content/data.ts`. Required: `slug, title, summary, context, tags, overview, highlights, pipeline`. Optional: `repo, image{src,alt,width,height}, metrics, links, note`. Images → `public/images/projects/`. Optional 3D model: GLB (meshopt, WebP textures, no Draco/KTX2) in `public/models/`, loader in `load-models.ts`, `<Name>Scene` in `three/models/` and a `{ load, Fallback }` entry for the slug in `MODELS` (`ProjectModels.tsx`); without one, desktop shows the caption with an empty model area.
+- **3D credits**: every third-party file needs its entry in `modelCredits` (`data.ts`), shown in the footer on every page (CC BY requires title, author, source, licence and "modified"). Labels are `footer.*` in both message files. Poly Haven camera is CC0; terrain is Terrain Tiles / USGS.
+- **Add a certificate**: image → `public/certificates/`, append to `certificates` in `data.ts` (newest first). Fields: `id, title{en,tr}, issuer`, optional `date, image{src,width,height}, url` (verification link). Rendered as a strip under the route in `sections/Experience.tsx`; heading pluralizes automatically.
 - **New section**: component in `src/components/sections/`, wrap in `Section`, add to `[locale]/page.tsx`, strings in both message files.
 
 ## Styling
@@ -56,11 +58,14 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 
 ## Motion rules
 - Import GSAP only from `@/lib/gsap`. Animate `transform`/`opacity` only, inside `gsap.matchMedia` so reduced motion gets the static page.
-- Project scene: pinning is CSS `position: sticky` (`.stage-track`/`.stage-pin`), GSAP only scrubs. The Tailwind `stage:` variant and `STAGE_QUERY` must hold the same conditions. Mobile, short windows, reduced motion and no-JS get plain cards.
-- **Text never follows scroll distance.** It plays on its own clock when it enters the screen: add `data-reveal="words"` (headings), `"lines"` (paragraphs), `"item"` (cards, rows) or `"in"` (CSS reacts to `data-in`). Hero text is pure CSS (`.hero-word`, `.hero-in`, delay via `--i`; the intro uses `.hero-slide` without opacity because it is the LCP element). In the project scene the scroll only picks the active project and drives the models.
-- In a project panel, never transform the text column or an ancestor of `[data-title]`: its `::after` link covers the whole panel.
+- Project scene: no pinning. On `stage:` each panel is `min-height: 100svh - 4rem` in normal flow; one canvas sits `sticky` on the right half. The Tailwind `stage:` variant and `STAGE_QUERY` must hold the same conditions. With models on, the flat visual moves under the text as a caption. Mobile, short windows, reduced motion and no-JS get plain cards.
+- **Text never follows scroll distance.** It plays on its own clock when it enters the screen: add `data-reveal="words"` (headings), `"lines"` (paragraphs), `"item"` (cards, rows) or `"in"` (CSS reacts to `data-in`). Hero text is pure CSS (`.hero-word`, `.hero-in`, delay via `--i`; the intro uses `.hero-slide` without opacity because it is the LCP element). In the project scene the text just scrolls; the scroll position only picks which model is shown.
+- In a project panel, never transform the text column or an ancestor of the title link: its `::after` covers the whole panel. Use `data-reveal` on the link itself, not the `h3` (SplitText revert would replace the link).
+- Models take idle time from `stage.elapsed`, not the R3F clock (it restarts when the canvas pauses).
 - Three.js loads on the first cursor movement or scroll after page load (or after 4 s), desktop only (`afterFirstPaint`, `canRun3D`): hero first, project models 0.9 s later. CSS `.glass-plate` and the flat project visuals are the fallback.
-- `models:` Tailwind variant = the project scene while its 3D models are on screen. Models are procedural (no assets) and illustrative; never present them as results.
+- `models:` Tailwind variant = the project scene while its 3D models are on screen. Models are real files (procedural drawings only as fallback when a file fails) and illustrative; never present them as results. The project canvas uses RoomEnvironment + Neutral tone mapping (the hero canvas has none); overlay colors set `toneMapped={false}`. `compileStudio` compiles the PMREM programs ahead, otherwise loading stalls for 0.5 s.
+- About (`ownHeading` on `Section`: the section renders its own `h2`): `about.title` uses rich tags `<calm>`, `<focus>`, `<w>`; `.headline-lock` draws the mint box. From lg the headline sits beside the portrait.
+- Experience: from lg a horizontal route (5 stops, `PLACES` + `.route-*`; a sixth stop needs a new grid), vertical below. The aircraft flies once on `data-in` (CSS only; it replays if the window crosses the lg width). Full-page captures restart it: add `animation: none` to `.route-fill, .route-flight` before screenshots.
 - Language switch keeps the scroll position. It needs all three: `scroll={false}` on the Navbar language link, `overflow-anchor: none` on `html`, and `data-scroll-behavior="smooth"` on `<html>` (without it Next 16 leaves home at About after a logo click). Known: 65px shift when switching at the very bottom. To test scroll, use `page.mouse.click`; Playwright's `page.click` scrolls the page itself.
 - No ScrollSmoother (conflicts with native scroll and the sticky header), no framer-motion. Simple scroll effects use CSS `animation-timeline`.
 - `THREE.Clock` deprecation warning in the console comes from R3F itself; harmless.
@@ -96,15 +101,16 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - `Co-Authored-By: Claude` trailer stays on commits, past and future (user decided 2026-11-26). No history rewrite.
 - **Redesign is NOT live.** It is on branch `redesign/obsidian-motion`; `main` and umutsuataman.dev still have the old design (and an older version of this file). Work on the branch.
   - Done, pushed and checked on the Vercel preview (2026-12-27): 3D project models, new palette and background, slower transitions, text animations, new hero/skills/web sections. Spec and history: `docs/superpowers/specs/2026-12-27-obsidian-motion-design.md`.
+  - 2026-12-28: real 3D models, footer credits, drone made the clear subject, canvas width fixed on window resize. Committed on the branch. Checked locally: both themes, 1536×643 / 1280×800 / 1920×1080, 390px, reduced motion, no-JS, keyboard Tab, clicks EN/TR.
   - **Next step: ask the user whether to merge into `main`.** They have not said yes. On yes: merge locally, the user pushes, then verify the live site in both languages.
   - Preview: https://my-portfolio-git-redesign-obsidian-motion-suatamans-projects.vercel.app/tr
-  - Not tested: Safari, Firefox, a real phone.
-  - Known: a one-time hitch of about 0.1 s while the 3D loads. Local Lighthouse (median of 3): mobile 86, desktop 99, accessibility 100; mobile LCP 4050 ms, same as the old design (4088).
-- Keep the user's wording: never delete or rewrite existing texts, project descriptions or links, and never add invented data. The 3D models are illustrations.
+  - Still untested: Safari, Firefox, a real phone.
+  - Known: a one-time hitch of about 0.15 s while the 3D loads. Local Lighthouse (median of 3): mobile 86, desktop 99, accessibility 100; mobile LCP 4050 ms, same as the old design (4088).
+- Keep the user's wording: never delete or rewrite existing texts, project descriptions or links, and never add invented data. The 3D models are illustrations (real third-party models since 2026-12-28, credited in the footer).
 - Only `uav-detection-tracking` has an image; the other 3 featured projects show their pipeline/metrics wherever the 3D models don't run.
 - No Turkish CV (both PDFs English).
 
-_Last session: 2026-12-27 — small fixes shipped to `main` (d79e354: project page twitter cards, Medium link, hardcoded values); three redesign rounds on the branch. GSAP and Three.js skills are installed in the user's `~/.claude/skills` (`gsap-*`, `threejs-*`)._
+_Last session: 2026-12-28 — real 3D models on `redesign/obsidian-motion`, final fix round (drone contrast, resize bug). Still untested: Safari, Firefox, a real phone. GSAP and Three.js skills are installed in the user's `~/.claude/skills` (`gsap-*`, `threejs-*`)._
 
 ## Session rule
 When structure, conventions or the open items above change, **update this file in the same task** so the next session can start without scanning.

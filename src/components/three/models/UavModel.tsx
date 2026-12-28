@@ -50,6 +50,21 @@ const FIN: [number, number][] = [[-0.17, 0], [0.17, 0], [-0.02, 0.46], [-0.17, 0
 const CORNERS = [[-1, 1], [1, 1], [-1, -1], [1, -1]] as const;
 const BOX = { w: 1.95, h: 1.02, arm: 0.34, line: 0.022 };
 
+export function DetectionBox({ color }: { color: string }) {
+  return CORNERS.map(([sx, sy]) => (
+    <group key={`${sx}${sy}`} position={[sx * BOX.w, sy * BOX.h, 0]}>
+      <mesh position={[(-sx * BOX.arm) / 2, 0, 0]}>
+        <boxGeometry args={[BOX.arm, BOX.line, BOX.line]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, (-sy * BOX.arm) / 2, 0]}>
+        <boxGeometry args={[BOX.line, BOX.arm, BOX.line]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
+      </mesh>
+    </group>
+  ));
+}
+
 /** Project 1: a fixed-wing UAV in level flight, held by a detection box that trails it slightly. */
 export function UavModel({ index, count, palette }: ModelProps) {
   const fuselage = useMemo(() => fuselageGeometry(), []);
@@ -127,18 +142,7 @@ export function UavModel({ index, count, palette }: ModelProps) {
       </group>
 
       <group ref={lock}>
-        {CORNERS.map(([sx, sy]) => (
-          <group key={`${sx}${sy}`} position={[sx * BOX.w, sy * BOX.h, 0]}>
-            <mesh position={[(-sx * BOX.arm) / 2, 0, 0]}>
-              <boxGeometry args={[BOX.arm, BOX.line, BOX.line]} />
-              <meshBasicMaterial color={palette.hud} />
-            </mesh>
-            <mesh position={[0, (-sy * BOX.arm) / 2, 0]}>
-              <boxGeometry args={[BOX.line, BOX.arm, BOX.line]} />
-              <meshBasicMaterial color={palette.hud} />
-            </mesh>
-          </group>
-        ))}
+        <DetectionBox color={palette.hud} />
       </group>
     </group>
   );

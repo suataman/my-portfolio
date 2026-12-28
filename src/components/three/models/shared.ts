@@ -19,12 +19,12 @@ export function useModel(
   animate: (group: Group, phase: Phase, elapsed: number, delta: number, input: typeof stage) => void,
 ) {
   const ref = useRef<Group>(null);
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     const group = ref.current;
     if (!group) return;
     const phase = phaseOf(index, count, stage.time);
     group.visible = phase.visible;
-    if (phase.visible) animate(group, phase, state.clock.elapsedTime, Math.min(delta, 1 / 30), stage);
+    if (phase.visible) animate(group, phase, stage.elapsed, Math.min(delta, 1 / 30), stage);
   });
   return ref;
 }

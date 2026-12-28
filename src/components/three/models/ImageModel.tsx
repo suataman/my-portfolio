@@ -5,7 +5,7 @@ import { CanvasTexture, DoubleSide, ExtrudeGeometry, Shape, SRGBColorSpace, type
 import { SHELL, useModel, type ModelProps } from "./shared";
 
 /** A simple dusk landscape: recognizable as "a photo" at any size and orientation. */
-function photo() {
+export function photo() {
   const canvas = document.createElement("canvas");
   canvas.width = 768;
   canvas.height = 512;
@@ -52,7 +52,7 @@ function frameGeometry(w: number, h: number) {
 type PrintProps = { w: number; h: number; map: CanvasTexture; crop?: [number, number, number, number] };
 
 /** A framed print, visible from both sides (the back shows the mirrored image). */
-function Print({ w, h, map, crop }: PrintProps) {
+export function Print({ w, h, map, crop }: PrintProps) {
   const frame = useMemo(() => frameGeometry(w, h), [w, h]);
   const texture = useMemo(() => {
     if (!crop) return map;
@@ -69,15 +69,33 @@ function Print({ w, h, map, crop }: PrintProps) {
       {[1, -1].map((side) => (
         <mesh key={side} position-z={side * 0.029}>
           <planeGeometry args={[w, h]} />
-          <meshBasicMaterial map={texture} side={DoubleSide} />
+          <meshBasicMaterial map={texture} side={DoubleSide} toneMapped={false} />
         </mesh>
       ))}
     </>
   );
 }
 
-const CROP: [number, number, number, number] = [0.42, 0.3, 0.5, 0.52];
-const CROP_BOX = { x: 0.36, y: 0.13, w: 1.05, h: 0.73 };
+export const CROP: [number, number, number, number] = [0.42, 0.3, 0.5, 0.52];
+export const CROP_BOX = { x: 0.36, y: 0.13, w: 1.05, h: 0.73 };
+
+/** Crop marks on the original. */
+export function CropMarks({ color }: { color: string }) {
+  return [-1, 1].flatMap((sx) =>
+    [-1, 1].map((sy) => (
+      <group key={`${sx}${sy}`} position={[CROP_BOX.x + (sx * CROP_BOX.w) / 2, CROP_BOX.y + (sy * CROP_BOX.h) / 2, 0.05]}>
+        <mesh position-x={-sx * 0.07}>
+          <boxGeometry args={[0.16, 0.02, 0.01]} />
+          <meshBasicMaterial color={color} toneMapped={false} />
+        </mesh>
+        <mesh position-y={-sy * 0.07}>
+          <boxGeometry args={[0.02, 0.16, 0.01]} />
+          <meshBasicMaterial color={color} toneMapped={false} />
+        </mesh>
+      </group>
+    )),
+  );
+}
 
 /** Project 4: one photo and the four operations of the app: crop, rotate, flip, resize. */
 export function ImageModel({ index, count, palette }: ModelProps) {
@@ -111,21 +129,7 @@ export function ImageModel({ index, count, palette }: ModelProps) {
   return (
     <group ref={ref}>
       <Print w={2.1} h={1.4} map={map} />
-      {/* crop marks on the original */}
-      {[-1, 1].flatMap((sx) =>
-        [-1, 1].map((sy) => (
-          <group key={`${sx}${sy}`} position={[CROP_BOX.x + (sx * CROP_BOX.w) / 2, CROP_BOX.y + (sy * CROP_BOX.h) / 2, 0.05]}>
-            <mesh position-x={-sx * 0.07}>
-              <boxGeometry args={[0.16, 0.02, 0.01]} />
-              <meshBasicMaterial color={palette.hud} />
-            </mesh>
-            <mesh position-y={-sy * 0.07}>
-              <boxGeometry args={[0.02, 0.16, 0.01]} />
-              <meshBasicMaterial color={palette.hud} />
-            </mesh>
-          </group>
-        )),
-      )}
+      <CropMarks color={palette.hud} />
       <group ref={crop}>
         <Print w={CROP_BOX.w} h={CROP_BOX.h} map={map} crop={CROP} />
       </group>
