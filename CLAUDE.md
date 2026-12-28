@@ -61,6 +61,7 @@ Bilingual (EN/TR) personal portfolio. **Read this file instead of re-scanning th
 - In a project panel, never transform the text column or an ancestor of `[data-title]`: its `::after` link covers the whole panel.
 - Three.js loads on the first cursor movement or scroll after page load (or after 4 s), desktop only (`afterFirstPaint`, `canRun3D`): hero first, project models 0.9 s later. CSS `.glass-plate` and the flat project visuals are the fallback.
 - `models:` Tailwind variant = the project scene while its 3D models are on screen. Models are procedural (no assets) and illustrative; never present them as results.
+- Language switch keeps the scroll position. It needs all three: `scroll={false}` on the Navbar language link, `overflow-anchor: none` on `html`, and `data-scroll-behavior="smooth"` on `<html>` (without it Next 16 leaves home at About after a logo click). Known: 65px shift when switching at the very bottom. To test scroll, use `page.mouse.click`; Playwright's `page.click` scrolls the page itself.
 - No ScrollSmoother (conflicts with native scroll and the sticky header), no framer-motion. Simple scroll effects use CSS `animation-timeline`.
 - `THREE.Clock` deprecation warning in the console comes from R3F itself; harmless.
 

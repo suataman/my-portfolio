@@ -33,6 +33,7 @@ export function Navbar() {
     <Link
       href={pathname}
       locale={otherLocale}
+      scroll={false}
       className="rounded-md px-2.5 py-1.5 text-sm font-medium text-muted hover:text-fg hover:bg-surface transition-colors"
       lang={otherLocale}
     >

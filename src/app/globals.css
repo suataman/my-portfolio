@@ -76,6 +76,8 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+  /* A language switch rebuilds the page; anchoring would shift it by the header height */
+  overflow-anchor: none;
 }
 
 body {
